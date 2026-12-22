@@ -67,6 +67,7 @@ public final class GameTest implements FabricClientGameTest {
 			context.takeScreenshot("01-hud");
 			if (LogicTest.runs("Moderation")) {
 				this.ban();
+				this.rules();
 				this.mute(world);
 				this.spec(world);
 				this.vanish(world);
@@ -119,19 +120,70 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.takeScreenshot("02-ban");
 		// Первая причина: под заголовком и вкладками
 		float unit = Modules.MENU_SCALE.getFloat() * HEIGHT / 1080F;
-		float height = 104 + Modules.BAN_REASONS.get().size() * 34 + 52;
+		float height = 104 + Math.min(Modules.BAN_REASONS.get().size(), 7) * 34 + 52;
 		this.click(WIDTH / 2F, HEIGHT / 2F + (-height / 2 + 104 + 15) * unit);
 		this.context.waitTicks(10);
-		check(this.sent.contains("ban " + NAME + " Читы"), "Команда бана не ушла: " + this.sent);
+		check(this.sent.contains("ban " + NAME + " 3.1 Использование читов"), "Команда бана не ушла: " + this.sent);
 		this.context.waitTicks(10);
 		String added = Files.readString(file).substring(before.length());
-		check(added.startsWith("Ник: " + NAME) && added.contains("Причина: Читы") && added.contains("Дата: "), "Неверный отчёт: " + added);
+		check(added.startsWith("Ник: " + NAME) && added.contains("Причина: 3.1 Использование читов") && added.contains("Дата: "), "Неверный отчёт: " + added);
 		this.lookAt(90, 0);
 		this.context.waitTicks(2);
 		this.input.pressMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
 		this.context.waitTicks(10);
 		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню открылось без цели");
 		this.lookAt(0, 0);
+	}
+
+	/** Правила со сроком, без срока и по IP. */
+	private void rules() {
+		this.sent.clear();
+		float unit = Modules.MENU_SCALE.getFloat() * HEIGHT / 1080F;
+		float top = HEIGHT / 2F - (104 + 7 * 34 + 52) / 2F * unit;
+		this.openPunish(PunishType.BAN);
+		this.click(WIDTH / 2F, top + (104 + 2 * 34 + 15) * unit);
+		this.context.waitTicks(5);
+		this.context.takeScreenshot("02-ban-time");
+		// «Выдать» и Enter без срока ничего не отправляют
+		this.click(WIDTH / 2F + (170 - 16 - 35) * unit, top + (104 + 7 * 34 + 12 + 13) * unit);
+		this.context.waitTicks(20);
+		check(this.sent.isEmpty() && this.context.computeOnClient(minecraft -> Game.screen(minecraft) instanceof PunishScreen), "Бан ушёл без срока: " + this.sent);
+		this.click(WIDTH / 2F, top + (104 + 2 * 34 + 15) * unit);
+		this.input.typeChars("5d");
+		this.input.pressKey(InputConstants.KEY_RETURN);
+		this.context.waitTicks(20);
+		check(this.sent.equals(List.of("ban " + NAME + " 5d 3.3 Злоупотребление багами")), "Бан со своим сроком: " + this.sent);
+
+		this.sent.clear();
+		this.openPunish(PunishType.BAN);
+		this.click(WIDTH / 2F, top + (104 + 3 * 34 + 15) * unit);
+		this.input.typeChars("навсегда");
+		this.input.pressKey(InputConstants.KEY_RETURN);
+		this.context.waitTicks(20);
+		check(this.sent.equals(List.of("ban " + NAME + " 3.4 Лаг-машины и вред серверу")), "Бан навсегда: " + this.sent);
+
+		this.sent.clear();
+		float muteTop = HEIGHT / 2F - (104 + 3 * 34 + 52) / 2F * unit;
+		this.openPunish(PunishType.MUTE);
+		this.click(WIDTH / 2F, muteTop + (104 + 2 * 34 + 15) * unit);
+		this.context.waitTicks(20);
+		check(this.sent.equals(List.of("muteip " + NAME + " 7d 2.3 Реклама")), "Мут по IP: " + this.sent);
+
+		this.sent.clear();
+		this.openPunish(PunishType.BAN);
+		this.context.runOnClient(minecraft -> Game.screen(minecraft).mouseScrolled(0, 0, 0, -10));
+		this.context.waitTicks(20);
+		this.context.takeScreenshot("02-ban-scrolled");
+		// Прокручено до конца: 3.6 четвёртая сверху
+		this.click(WIDTH / 2F, top + (104 + 3 * 34 + 15) * unit);
+		this.context.waitTicks(20);
+		check(this.sent.equals(List.of("banip " + NAME + " 3.6 Сделки за реальные деньги")), "Бан по IP: " + this.sent);
+		this.sent.clear();
+	}
+
+	private void openPunish(PunishType type) {
+		this.context.setScreen(() -> new PunishScreen(NAME, type));
+		this.context.waitTicks(12);
 	}
 
 	private void mute(TestSingleplayerContext world) {
@@ -390,14 +442,14 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.runOnClient(minecraft -> Game.setScreen(minecraft, new PunishScreen(NAME, PunishType.BAN)));
 		this.context.waitTicks(1);
 		float unit = Modules.MENU_SCALE.getFloat() * HEIGHT / 1080F;
-		float height = 104 + Modules.BAN_REASONS.get().size() * 34 + 52;
+		float height = 104 + Math.min(Modules.BAN_REASONS.get().size(), 7) * 34 + 52;
 		this.input.setCursorPos(WIDTH / 2F, HEIGHT / 2F + (-height / 2 + 104 + 15) * unit);
 		this.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(20);
-		check(this.sent.equals(List.of("ban " + NAME + " Читы")), "Двойной клик: " + this.sent);
+		check(this.sent.equals(List.of("ban " + NAME + " 3.1 Использование читов")), "Двойной клик: " + this.sent);
 
 		this.context.runOnClient(minecraft -> {
 			Modules.ANIMATIONS.set(false);

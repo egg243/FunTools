@@ -42,17 +42,35 @@ public final class Modules {
 	public static final Num BAN_RANGE = new Num("ban_range", "Дальность наведения", 64, 4, 128, 1, "бл.");
 	public static final Bool BAN_WALLS = new Bool("ban_walls", "Наводиться сквозь блоки", false);
 	public static final Text BAN_COMMAND = new Text("ban_command", "Команда", "/ban {player} {time} {reason}", 200);
-	public static final Reasons BAN_REASONS = new Reasons("ban_reasons", "Причины и сроки", new Reason("Читы", ""), new Reason("KillAura", ""), new Reason("AimAssist", ""), new Reason("TriggerBot", ""), new Reason("Отказ от проверки", ""));
-	public static final Module BAN = new Module("ban", "Бан по бинду", "Наведись на игрока и нажми бинд, затем выбери причину", Icon.BAN, Category.PUNISH, true, true, BAN_KEY, BAN_RANGE, BAN_WALLS, BAN_COMMAND, BAN_REASONS);
+	public static final Text BAN_IP_COMMAND = new Text("ban_ip_command", "Команда по IP", "/banip {player} {time} {reason}", 200);
+	public static final Reasons BAN_REASONS = new Reasons("ban_reasons", "Причины и сроки, ? спросит срок",
+		new Reason("3.1 Использование читов", ""),
+		new Reason("3.2 Тим с читером", "10d"),
+		new Reason("3.3 Злоупотребление багами", Reason.ASK),
+		new Reason("3.4 Лаг-машины и вред серверу", Reason.ASK),
+		new Reason("3.5 Передача аккаунта", ""),
+		new Reason("3.5.2 Взлом аккаунта", ""),
+		new Reason("3.5.3 Обман ради доступа к данным", ""),
+		new Reason("3.6 Сделки за реальные деньги", "", true),
+		new Reason("4.1 Варп-ловушка", "1d"),
+		new Reason("5.1 Злоупотребление правами", Reason.ASK),
+		new Reason("5.2 Наказание без доказательств", Reason.ASK)
+	).replaces(new Reason("Читы", ""), new Reason("KillAura", ""), new Reason("AimAssist", ""), new Reason("TriggerBot", ""), new Reason("Отказ от проверки", ""));
+	public static final Module BAN = new Module("ban", "Бан по бинду", "Наведись на игрока и нажми бинд, затем выбери причину", Icon.BAN, Category.PUNISH, true, true, BAN_KEY, BAN_RANGE, BAN_WALLS, BAN_COMMAND, BAN_IP_COMMAND, BAN_REASONS);
 
 	public static final Key MUTE_BUTTON = new Key("mute_button", "Кнопка мыши", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_LEFT, true);
 	public static final Text MUTE_COMMAND = new Text("mute_command", "Команда", "/mute {player} {time} {reason}", 200);
-	public static final Reasons MUTE_REASONS = new Reasons("mute_reasons", "Причины и сроки", new Reason("Спам", "30m"), new Reason("Оскорбления", "1h"), new Reason("Реклама", "1d"), new Reason("Капс", "15m"));
-	public static final Module MUTE = new Module("mute", "Мут из чата", "Нажми на ник в открытом чате и выбери причину", Icon.MUTE, Category.PUNISH, true, true, MUTE_BUTTON, MUTE_COMMAND, MUTE_REASONS);
+	public static final Text MUTE_IP_COMMAND = new Text("mute_ip_command", "Команда по IP", "/muteip {player} {time} {reason}", 200);
+	public static final Reasons MUTE_REASONS = new Reasons("mute_reasons", "Причины и сроки, ? спросит срок",
+		new Reason("2.1 Угрозы, вымогательство, рознь", "1h"),
+		new Reason("2.2 Оскорбление проекта или КП", "1d"),
+		new Reason("2.3 Реклама", "7d", true)
+	).replaces(new Reason("Спам", "30m"), new Reason("Оскорбления", "1h"), new Reason("Реклама", "1d"), new Reason("Капс", "15m"));
+	public static final Module MUTE = new Module("mute", "Мут из чата", "Нажми на ник в открытом чате и выбери причину", Icon.MUTE, Category.PUNISH, true, true, MUTE_BUTTON, MUTE_COMMAND, MUTE_IP_COMMAND, MUTE_REASONS);
 
 	public static final Text REPORT_TEMPLATE = new Text("report_template", "Шаблон, \\n переносит строку", "Ник: {player}\\nПричина: {reason}\\nДата: {date}", 300);
 	public static final Text REPORT_BAN_WORDS = new Text("report_ban_words", "Команды бана", "ban, tempban, banip, ban-ip, ipban", 200);
-	public static final Text REPORT_MUTE_WORDS = new Text("report_mute_words", "Команды мута", "mute, tempmute, ipmute", 200);
+	public static final Text REPORT_MUTE_WORDS = new Text("report_mute_words", "Команды мута", "mute, tempmute, ipmute, muteip, mute-ip", 200).replaces("mute, tempmute, ipmute");
 	public static final Module REPORT = new Module("report", "Авто-отчёт", "Пишет каждый бан и мут в bans.txt и mutes.txt", Icon.FILE, Category.PUNISH, true, true, REPORT_TEMPLATE, REPORT_BAN_WORDS, REPORT_MUTE_WORDS, new Action("report_open", "Папка с отчётами", "Открыть", ReportWriter::openFolder));
 
 	// Чат

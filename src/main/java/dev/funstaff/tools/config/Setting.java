@@ -104,11 +104,18 @@ public abstract sealed class Setting {
 	public static final class Text extends Setting {
 		public final int maxLength;
 		private String value;
+		private String outdated;
 
 		public Text(String id, String name, String value, int maxLength) {
 			super(id, name);
 			this.value = value;
 			this.maxLength = maxLength;
+		}
+
+		/** Прежнее значение по умолчанию: если в файле оно, берётся новое. */
+		Text replaces(String outdated) {
+			this.outdated = outdated;
+			return this;
 		}
 
 		public String get() {
@@ -140,6 +147,9 @@ public abstract sealed class Setting {
 		@Override
 		public void fromJson(JsonElement json) {
 			String text = json.getAsString();
+			if (text.equals(this.outdated)) {
+				return;
+			}
 			this.value = text.substring(0, Math.min(text.length(), this.maxLength));
 		}
 	}
@@ -226,17 +236,33 @@ public abstract sealed class Setting {
 		}
 	}
 
-	/** Причина наказания. Пустой срок просто выпадает из команды. */
-	public record Reason(String text, String time) {
+	/** Причина наказания. Пустой срок просто выпадает из команды, срок ASK модератор вписывает сам. */
+	public record Reason(String text, String time, boolean ip) {
+		public static final String ASK = "?";
+
+		public Reason(String text, String time) {
+			this(text, time, false);
+		}
+
+		public boolean asksTime() {
+			return this.time.strip().equals(ASK);
+		}
 	}
 
 	public static final class Reasons extends Setting {
 		public static final int LIMIT = 24;
 		private final List<Reason> value;
+		private List<Reason> outdated = List.of();
 
 		public Reasons(String id, String name, Reason... value) {
 			super(id, name);
 			this.value = new ArrayList<>(List.of(value));
+		}
+
+		/** Прежний список по умолчанию: если в файле он, берётся новый. */
+		Reasons replaces(Reason... outdated) {
+			this.outdated = List.of(outdated);
+			return this;
 		}
 
 		public List<Reason> get() {
@@ -267,6 +293,7 @@ public abstract sealed class Setting {
 				JsonObject row = new JsonObject();
 				row.addProperty("text", reason.text);
 				row.addProperty("time", reason.time);
+				row.addProperty("ip", reason.ip);
 				array.add(row);
 			}
 			return array;
@@ -277,8 +304,12 @@ public abstract sealed class Setting {
 			List<Reason> loaded = new ArrayList<>();
 			for (JsonElement row : json.getAsJsonArray()) {
 				if (loaded.size() < LIMIT) {
-					loaded.add(new Reason(row.getAsJsonObject().get("text").getAsString(), row.getAsJsonObject().get("time").getAsString()));
+					JsonObject saved = row.getAsJsonObject();
+					loaded.add(new Reason(saved.get("text").getAsString(), saved.get("time").getAsString(), saved.has("ip") && saved.get("ip").getAsBoolean()));
 				}
+			}
+			if (!loaded.isEmpty() && loaded.equals(this.outdated)) {
+				return;
 			}
 			this.value.clear();
 			this.value.addAll(loaded);

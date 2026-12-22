@@ -26,6 +26,9 @@ public final class PunishScreen extends UiScreen {
 	private PunishType type;
 	private String customReason = "";
 	private String customTime = "";
+	/** Своя причина взята из списка, и без срока её выдавать нельзя. */
+	private boolean timeRequired;
+	private boolean customIp;
 	private float scroll;
 	private float scrollTarget;
 
@@ -69,6 +72,34 @@ public final class PunishScreen extends UiScreen {
 		return UiTexture.defaultSkin();
 	}
 
+	private void choose(Reason reason) {
+		if (reason.asksTime() && !reason.text().isBlank()) {
+			this.customReason = reason.text();
+			this.customTime = "";
+			this.timeRequired = true;
+			this.customIp = reason.ip();
+			this.focus = new TextInput("time", "", 20, this::setCustomTime);
+		} else {
+			this.punish(reason);
+		}
+	}
+
+	private void setCustomTime(String value) {
+		this.customTime = value.strip();
+	}
+
+	private void setCustomReason(String value) {
+		this.customReason = value;
+		if (value.isBlank()) {
+			this.timeRequired = false;
+			this.customIp = false;
+		}
+	}
+
+	private boolean customReady() {
+		return !this.customReason.isBlank() && !this.customTime.equals(Reason.ASK) && !(this.timeRequired && this.customTime.isEmpty());
+	}
+
 	private void punish(Reason reason) {
 		if (!reason.text().isBlank()) {
 			Punishments.punish(this.type, this.player, reason);
@@ -89,7 +120,7 @@ public final class PunishScreen extends UiScreen {
 
 		this.r.head(this.skin(), x + 16, y + 14, 34, 8);
 		this.r.text(Renderer2D.SEMIBOLD, this.r.fit(Renderer2D.SEMIBOLD, this.player, 15, W - 110), x + 60, y + 25, 15, Theme.TEXT);
-		this.r.text(Renderer2D.MEDIUM, "Выбери причину", x + 60, y + 42, 11, Theme.MUTED);
+		this.r.text(Renderer2D.MEDIUM, this.timeRequired && this.customTime.isEmpty() ? "Впиши срок: 3d, 12h или навсегда" : "Выбери причину", x + 60, y + 42, 11, Theme.MUTED);
 		this.iconButton(Icon.CLOSE, x + W - 24, y + 25, 14, Theme.MUTED, 0, Float.MAX_VALUE, button -> this.onClose());
 
 		float tab = (W - 32 - 8) / 2;
@@ -110,6 +141,9 @@ public final class PunishScreen extends UiScreen {
 			this.zone(tx, y + 62, tab, 30, button -> {
 				if (option != this.type) {
 					this.turnPage(option.ordinal() > this.type.ordinal() ? 14 : -14, 0);
+				}
+				if (option != this.type && this.timeRequired) {
+					this.setCustomReason("");
 				}
 				this.type = option;
 				this.scroll = 0;
@@ -137,14 +171,17 @@ public final class PunishScreen extends UiScreen {
 		this.r.popClip();
 
 		float fy = bottom + 12;
-		this.field("reason", this.customReason, "Своя причина", 100, x + 16, fy, W - 32 - 66 - 78, 0, Float.MAX_VALUE, value -> this.customReason = value);
-		this.field("time", this.customTime, "Срок", 20, x + W - 16 - 70 - 8 - 60, fy, 60, 0, Float.MAX_VALUE, value -> this.customTime = value.strip());
-		this.button("Выдать", x + W - 16 - 70, fy, 70, 26, !this.customReason.isBlank());
+		this.field("reason", this.customReason, "Своя причина", 100, x + 16, fy, W - 32 - 66 - 78, 0, Float.MAX_VALUE, this::setCustomReason);
+		this.field("time", this.customTime, "Срок", 20, x + W - 16 - 70 - 8 - 60, fy, 60, 0, Float.MAX_VALUE, this::setCustomTime);
+		this.button("Выдать", x + W - 16 - 70, fy, 70, 26, this.customReady());
 		this.zone(x + W - 16 - 70, fy, 70, 26, button -> this.punishCustom());
 	}
 
 	private void punishCustom() {
-		this.punish(new Reason(this.customReason.strip(), this.customTime));
+		if (this.customReady()) {
+			String time = this.customTime.equalsIgnoreCase("навсегда") ? "" : this.customTime;
+			this.punish(new Reason(this.customReason.strip(), time, this.customIp));
+		}
 	}
 
 	private void drawReason(int index, Reason reason, float x, float y, float w, float top, float bottom) {
@@ -152,11 +189,15 @@ public final class PunishScreen extends UiScreen {
 		float hover = this.animate("reason." + index, usable && this.hovered(x, y, w, ROW - 4));
 		this.r.rect(x, y, w, ROW - 4, 7, Theme.mix(Theme.CARD, Theme.alpha(Theme.accent(), 0.24F), hover));
 		this.r.rect(x, y + 7, 2.5F, ROW - 18, 1.25F, Theme.alpha(Theme.accent(), hover));
-		float timeWidth = this.r.width(Renderer2D.SEMIBOLD, reason.time(), 11);
+		String time = reason.asksTime() ? "срок?" : reason.time();
+		if (reason.ip()) {
+			time = time.isEmpty() ? "IP" : "IP, " + time;
+		}
+		float timeWidth = this.r.width(Renderer2D.SEMIBOLD, time, 11);
 		String text = usable ? reason.text() : "Пустая причина";
 		this.r.text(Renderer2D.MEDIUM, this.r.fit(Renderer2D.MEDIUM, text, 12.5F, w - 40 - timeWidth), x + 12 + 4 * hover, y + (ROW - 4) / 2, 12.5F, usable ? Theme.TEXT : Theme.FAINT);
-		this.r.text(Renderer2D.SEMIBOLD, reason.time(), x + w - 12 - timeWidth, y + (ROW - 4) / 2, 11, Theme.MUTED);
-		this.clippedZone(x, y, w, ROW - 4, top, bottom, button -> this.punish(reason));
+		this.r.text(Renderer2D.SEMIBOLD, time, x + w - 12 - timeWidth, y + (ROW - 4) / 2, 11, Theme.MUTED);
+		this.clippedZone(x, y, w, ROW - 4, top, bottom, button -> this.choose(reason));
 	}
 
 	@Override
@@ -167,7 +208,7 @@ public final class PunishScreen extends UiScreen {
 
 	@Override
 	protected boolean onKey(KeyPress press) {
-		if (!this.isClosing() && press.isEnter() && this.focus != null && !this.customReason.isBlank()) {
+		if (!this.isClosing() && press.isEnter() && this.focus != null && this.customReady()) {
 			this.punishCustom();
 			return true;
 		}

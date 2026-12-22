@@ -1,8 +1,11 @@
 package dev.funstaff.tools.test;
 
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import dev.funstaff.tools.chat.CommandQueue;
 import dev.funstaff.tools.chat.SpecMatcher;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.config.Setting.Reason;
 import dev.funstaff.tools.detect.Cheat;
 import dev.funstaff.tools.detect.RotationAnalyzer;
 import dev.funstaff.tools.detect.RotationAnalyzer.Limits;
@@ -45,6 +48,7 @@ public final class LogicTest implements FabricClientGameTest {
 		this.commands();
 		this.chat();
 		this.reports();
+		this.oldConfig();
 		this.legitPlayers();
 		this.killAura();
 		this.aimAssist();
@@ -84,6 +88,22 @@ public final class LogicTest implements FabricClientGameTest {
 		LocalDateTime date = LocalDateTime.of(2026, 12, 22, 14, 5, 9);
 		equal("Ник: Steve" + n + "Причина: {date}" + n + "Дата: 22.12.2026 14:05:09" + n + n, ReportWriter.format(Modules.REPORT_TEMPLATE.get(), new Entry(PunishType.BAN, "Steve", "{date}", ""), date));
 		equal("a {b" + n + n, ReportWriter.format("a {b", new Entry(PunishType.BAN, "Steve", "", ""), date));
+	}
+
+	/** Нетронутый старый список меняется на правила сервера, а изменённый остаётся. */
+	private void oldConfig() {
+		var before = Modules.MUTE_REASONS.toJson();
+		String old = "{'text':'Спам','time':'30m'},{'text':'Оскорбления','time':'1h'},{'text':'Реклама','time':'1d'}";
+		Modules.MUTE_REASONS.fromJson(JsonParser.parseString("[" + old + ",{'text':'Капс','time':'15m'}]"));
+		equal(before, Modules.MUTE_REASONS.toJson());
+		Modules.MUTE_REASONS.fromJson(JsonParser.parseString("[" + old + "]"));
+		equal(3, Modules.MUTE_REASONS.get().size());
+		equal(new Reason("Спам", "30m", false), Modules.MUTE_REASONS.get().getFirst());
+		Modules.MUTE_REASONS.fromJson(before);
+		equal(before, Modules.MUTE_REASONS.toJson());
+		check(Modules.MUTE_REASONS.get().getLast().ip(), "Мут по IP не сохранился");
+		Modules.REPORT_MUTE_WORDS.fromJson(new JsonPrimitive("mute, tempmute, ipmute"));
+		check(Modules.REPORT_MUTE_WORDS.words().contains("muteip"), "Команда muteip не попадает в отчёт");
 	}
 
 	// ---- Ротации ----

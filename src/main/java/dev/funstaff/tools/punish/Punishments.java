@@ -26,7 +26,7 @@ public final class Punishments {
 	}
 
 	public static void punish(PunishType type, String player, Reason reason) {
-		String command = CommandQueue.build(type.command.get(), player, reason.text(), reason.time());
+		String command = CommandQueue.build((reason.ip() ? type.ipCommand : type.command).get(), player, reason.text(), reason.time());
 		if (command.isEmpty()) {
 			return;
 		}

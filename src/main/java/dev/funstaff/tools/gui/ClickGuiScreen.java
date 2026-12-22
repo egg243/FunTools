@@ -352,7 +352,7 @@ public final class ClickGuiScreen extends UiScreen {
 	/** Подсказка с доступными подстановками справа от названия. */
 	private void drawPlaceholders(Setting.Text text, float right, float middle) {
 		String hint = "";
-		if (text == Modules.BAN_COMMAND || text == Modules.MUTE_COMMAND) {
+		if (text == Modules.BAN_COMMAND || text == Modules.BAN_IP_COMMAND || text == Modules.MUTE_COMMAND || text == Modules.MUTE_IP_COMMAND) {
 			hint = "{player} {time} {reason}";
 		} else if (text == Modules.TP_COMMAND) {
 			hint = "{player}";
@@ -401,8 +401,9 @@ public final class ClickGuiScreen extends UiScreen {
 		for (int i = 0; i < rows.size(); i++) {
 			int index = i;
 			Reason reason = rows.get(i);
-			this.field(key + ".text." + i, reason.text(), "Причина", 100, left + 12, at, width - 170, top, bottom, value -> reasons.set(index, new Reason(value, reasons.get().get(index).time())));
-			this.field(key + ".time." + i, reason.time(), "Срок", 20, left + width - 150, at, 100, top, bottom, value -> reasons.set(index, new Reason(reasons.get().get(index).text(), value)));
+			this.field(key + ".text." + i, reason.text(), "Причина", 100, left + 12, at, width - 206, top, bottom, value -> reasons.set(index, new Reason(value, reasons.get().get(index).time(), reasons.get().get(index).ip())));
+			this.ipButton(key + ".ip." + i, reason, left + width - 188, at, top, bottom, button -> reasons.set(index, new Reason(reason.text(), reason.time(), !reason.ip())));
+			this.field(key + ".time." + i, reason.time(), "Срок", 20, left + width - 150, at, 100, top, bottom, value -> reasons.set(index, new Reason(reasons.get().get(index).text(), value, reasons.get().get(index).ip())));
 			this.iconButton(Icon.TRASH, left + width - 27, at + 13, 14, Theme.MUTED, top, bottom, button -> reasons.remove(index));
 			at += 32;
 		}
@@ -410,6 +411,15 @@ public final class ClickGuiScreen extends UiScreen {
 			this.button("Добавить", left + 12, at + 2, 90, 24, false);
 			this.clippedZone(left + 12, at + 2, 90, 24, top, bottom, button -> reasons.add(new Reason("", "")));
 		}
+	}
+
+	/** Включённая кнопка отправляет команду по IP. */
+	private void ipButton(String key, Reason reason, float x, float y, float top, float bottom, Click click) {
+		float t = this.animate(key, reason.ip());
+		float hover = this.animate("hover." + key, this.hovered(x, y, 32, 26));
+		this.r.rect(x, y, 32, 26, 6, Theme.mix(Theme.mix(Theme.TRACK, 0x28FFFFFF, hover), Theme.accent(), t));
+		this.r.text(Renderer2D.SEMIBOLD, "IP", x + (32 - this.r.width(Renderer2D.SEMIBOLD, "IP", 11)) / 2, y + 13, 11, Theme.mix(Theme.MUTED, 0xFFFFFFFF, t));
+		this.clippedZone(x, y, 32, 26, top, bottom, click);
 	}
 
 	// ---- Ввод ----
