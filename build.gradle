@@ -1,60 +1,116 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 }
 
-base {
-	archivesName = 'funstafftools'
-}
+subprojects {
+	def order = gradle.minecraftVersions
+	def game = project.property('minecraft_version')
+	def javaVersion = project.property('java_version') as int
+	// До 26.1 игра выходила обфусцированной, моду нужен перевод имён
+	def obfuscated = game.startsWith('1.')
 
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = 'funstafftools-test'
-		enableGameTests = false
-		enableClientGameTests = true
+	// src/main, папка самой версии и папки диапазонов, в которые она входит: src/1.21.8-26.2
+	def layers = [rootProject.file('src/main')] + rootProject.file('src').listFiles().findAll { dir ->
+		def ends = dir.name.split('-')
+		order.contains(ends[0]) && order.contains(ends[-1])
+			&& order.indexOf(game) >= order.indexOf(ends[0]) && order.indexOf(game) <= order.indexOf(ends[-1])
+	}.sort { it.name }
+
+	apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+	version = "${rootProject.version}+${game}"
+
+	base {
+		archivesName = 'funstafftools'
 	}
-}
 
-// Тесты клиента делятся на две независимые части со своими папками, чтобы запускать их одновременно:
-// ./gradlew runGameTestModeration runGameTestInterface --configuration-cache
-loom {
-	runs {
-		['Moderation', 'Interface'].each { part ->
-			create("gameTest${part}") {
-				inherit clientGameTest
-				property 'funstaff.part', part
-				runDir "build/run/${part}"
-				ideConfigGenerated = false
-				// -Pgraphics=vulkan проверяет второй графический движок игры
-				if (project.hasProperty('graphics')) {
-					programArgs '--graphicsBackend', project.property('graphics')
+	java {
+		toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+	}
+
+	sourceSets.main {
+		java.srcDirs = layers.collect { new File(it, 'java') }
+		resources.srcDirs = layers.collect { new File(it, 'resources') }
+	}
+
+	fabricApi {
+		configureTests {
+			createSourceSet = true
+			modId = 'funstafftools-test'
+			enableGameTests = false
+			enableClientGameTests = true
+		}
+	}
+
+	sourceSets.gametest {
+		java.srcDirs = [rootProject.file('src/gametest/java')] + layers.collect { new File(it, 'gametest/java') }
+		resources.srcDirs = [rootProject.file('src/gametest/resources')]
+	}
+
+	// Тесты клиента делятся на две независимые части со своими папками, чтобы запускать их одновременно:
+	// ./gradlew :1.21.4:runGameTestModeration :1.21.4:runGameTestInterface --configuration-cache
+	loom {
+		runs {
+			['Moderation', 'Interface'].each { part ->
+				create("gameTest${part}") {
+					inherit clientGameTest
+					property 'funstaff.part', part
+					runDir "build/run/${part}"
+					ideConfigGenerated = false
+					// -Pgraphics=vulkan проверяет второй графический движок игры
+					if (project.hasProperty('graphics')) {
+						programArgs '--graphicsBackend', project.property('graphics')
+					}
 				}
 			}
 		}
 	}
-}
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-}
-
-processResources {
-	def version = project.version
-	inputs.property 'version', version
-
-	filesMatching('fabric.mod.json') {
-		expand 'version': version
+	dependencies {
+		minecraft "com.mojang:minecraft:${game}"
+		if (obfuscated) {
+			mappings loom.officialMojangMappings()
+			modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+			modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+			// Аннотации @Nullable: новые версии игры приносят их сами. В мод не попадают
+			compileOnly "org.jspecify:jspecify:1.0.0"
+			gametestCompileOnly "org.jspecify:jspecify:1.0.0"
+		} else {
+			implementation "net.fabricmc:fabric-loader:${loader_version}"
+			implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+		}
 	}
-}
 
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-	it.options.encoding = 'UTF-8'
-}
+	// Шейдер: объявления входов свои у каждой версии, расчёт общий
+	def shaders = tasks.register('shaders') {
+		def parts = ['vsh', 'fsh'].collectEntries { type ->
+			[type, layers.reverse().collect { new File(it, "shaders/ui.${type}") }.findAll { it.exists() }]
+		}
+		def output = layout.buildDirectory.dir('generated/shaders')
+		inputs.files(parts.values().flatten())
+		outputs.dir(output)
+		doLast {
+			def folder = new File(output.get().asFile, 'assets/funstafftools/shaders/core')
+			folder.mkdirs()
+			parts.each { type, files ->
+				new File(folder, "ui.${type}").setText(files.collect { it.getText('UTF-8') }.join(''), 'UTF-8')
+			}
+		}
+	}
+	sourceSets.main.resources.srcDir(shaders)
 
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	processResources {
+		def values = ['version': project.version, 'minecraft': project.property('minecraft_range'), 'java': javaVersion]
+		inputs.properties values
+
+		filesMatching('fabric.mod.json') {
+			expand values
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = javaVersion
+		it.options.encoding = 'UTF-8'
+	}
 }

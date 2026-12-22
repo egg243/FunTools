@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "dev.funstaff.tools.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"BufferBuilderInvoker",
+		"ChatComponentAccessor",
+		"ClientPacketListenerMixin",
+		"KeyMappingMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

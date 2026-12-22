@@ -12,6 +12,7 @@ import dev.funstaff.tools.config.ConfigStore;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.detect.Cheat;
 import dev.funstaff.tools.detect.DetectorService;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.gui.ClickGuiScreen;
 import dev.funstaff.tools.gui.HudEditorScreen;
 import dev.funstaff.tools.gui.PunishScreen;
@@ -20,6 +21,7 @@ import dev.funstaff.tools.hud.HudManager;
 import dev.funstaff.tools.hud.Notifications;
 import dev.funstaff.tools.punish.PunishType;
 import dev.funstaff.tools.punish.ReportWriter;
+import dev.funstaff.tools.render.BatchCounter;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import java.io.IOException;
@@ -36,11 +38,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
@@ -90,8 +89,15 @@ public final class GameTest implements FabricClientGameTest {
 		}
 	}
 
+	private void lookAt(float yaw, float pitch) {
+		this.context.runOnClient(minecraft -> {
+			minecraft.player.setYRot(yaw);
+			minecraft.player.setXRot(pitch);
+		});
+	}
+
 	private void spawnDummy() {
-		this.input.lookAt(0, 0);
+		this.lookAt(0, 0);
 		this.context.runOnClient(minecraft -> {
 			RemotePlayer dummy = new RemotePlayer(minecraft.level, new GameProfile(UUID.nameUUIDFromBytes(NAME.getBytes()), NAME));
 			dummy.setId(DUMMY);
@@ -99,7 +105,7 @@ public final class GameTest implements FabricClientGameTest {
 			double y = minecraft.player.getY();
 			double z = minecraft.player.getZ() + 6;
 			dummy.getPositionCodec().setBase(new net.minecraft.world.phys.Vec3(x, y, z));
-			dummy.snapTo(x, y, z, 180, 0);
+			GameDriver.place(dummy, x, y, z, 180);
 			minecraft.level.addEntity(dummy);
 		});
 	}
@@ -120,12 +126,12 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.waitTicks(10);
 		String added = Files.readString(file).substring(before.length());
 		check(added.startsWith("Ник: " + NAME) && added.contains("Причина: Читы") && added.contains("Дата: "), "Неверный отчёт: " + added);
-		this.input.lookAt(90, 0);
+		this.lookAt(90, 0);
 		this.context.waitTicks(2);
 		this.input.pressMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
 		this.context.waitTicks(10);
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Меню открылось без цели");
-		this.input.lookAt(0, 0);
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню открылось без цели");
+		this.lookAt(0, 0);
 	}
 
 	private void mute(TestSingleplayerContext world) {
@@ -242,7 +248,7 @@ public final class GameTest implements FabricClientGameTest {
 				double x = minecraft.player.getX();
 				double z = minecraft.player.getZ() + 3;
 				dummy.getPositionCodec().setBase(new net.minecraft.world.phys.Vec3(x, minecraft.player.getY(), z));
-				dummy.snapTo(x, minecraft.player.getY(), z, 0, 0);
+				GameDriver.place(dummy, x, minecraft.player.getY(), z, 0);
 				DetectorService.INSTANCE.onRotation(dummy, 0, 0);
 				if (strike) {
 					DetectorService.INSTANCE.onSwing(dummy);
@@ -318,15 +324,15 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.waitTicks(12);
 		this.context.takeScreenshot("08-notify-settings");
 		// TestInput шлёт клавиши без модификаторов. Код символа здесь от русской раскладки
-		this.context.runOnClient(minecraft -> minecraft.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_F, 'а', 64)));
+		this.context.runOnClient(minecraft -> GameDriver.pressShortcut(Game.screen(minecraft), InputConstants.KEY_F, 'а'));
 		this.input.typeChars("ваниш");
 		this.context.waitTicks(10);
 		this.context.takeScreenshot("09-search");
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof ClickGuiScreen), "Поиск закрыл меню");
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) instanceof ClickGuiScreen), "Поиск закрыл меню");
 		this.input.pressKey(InputConstants.KEY_ESCAPE);
 		this.input.pressKey(InputConstants.KEY_ESCAPE);
 		this.context.waitTicks(10);
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Меню не закрылось");
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню не закрылось");
 	}
 
 	private void editor() {
@@ -345,7 +351,7 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.runOnClient(minecraft -> {
 			mark.setX(0);
 			mark.setY(0);
-			minecraft.gui.setScreen(null);
+			Game.setScreen(minecraft, null);
 		});
 	}
 
@@ -354,38 +360,34 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.runOnClient(minecraft -> {
 			Renderer2D r = Renderer2D.INSTANCE;
 			long[] times = new long[2000];
-			int[] elements = new int[1];
 			for (int i = 0; i < times.length; i++) {
-				GuiRenderState state = new GuiRenderState();
-				GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, state, 0, 0);
+				BatchCounter canvas = new BatchCounter();
 				long start = System.nanoTime();
-				r.begin(graphics, HudManager.unit());
+				r.begin(canvas, HudManager.unit());
 				HudManager.draw(r, 1391, 782, 0.01F, true);
 				r.end();
 				times[i] = System.nanoTime() - start;
-				elements[0] = 0;
-				state.forEachElement(element -> elements[0]++, GuiRenderState.TraverseRange.ALL);
+				check(canvas.batches == 1, "HUD разбит на пачки: " + canvas.batches);
 			}
 			Arrays.sort(times);
-			System.out.println("HUD: пачек " + elements[0] + ", медиана " + times[times.length / 2] / 1000F + " мкс на кадр");
-			check(elements[0] == 1, "HUD разбит на пачки: " + elements[0]);
+			System.out.println("HUD: одна пачка, медиана " + times[times.length / 2] / 1000F + " мкс на кадр");
 		});
 	}
 
 	/** Кадры открытия и закрытия, быстрый клик во время открытия и режим без анимаций. */
 	private void animations() {
-		this.context.runOnClient(minecraft -> minecraft.gui.setScreen(new ClickGuiScreen()));
+		this.context.runOnClient(minecraft -> Game.setScreen(minecraft, new ClickGuiScreen()));
 		this.context.waitTicks(2);
 		this.context.takeScreenshot("14-opening");
 		this.context.waitTicks(10);
-		this.context.runOnClient(minecraft -> minecraft.gui.screen().onClose());
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof ClickGuiScreen), "Закрытие без анимации");
+		this.context.runOnClient(minecraft -> Game.screen(minecraft).onClose());
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) instanceof ClickGuiScreen), "Закрытие без анимации");
 		this.context.waitTicks(10);
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Меню не закрылось после анимации");
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню не закрылось после анимации");
 
 		// Причина выбирается один раз, даже если кликнуть дважды, пока окно закрывается
 		this.sent.clear();
-		this.context.runOnClient(minecraft -> minecraft.gui.setScreen(new PunishScreen(NAME, PunishType.BAN)));
+		this.context.runOnClient(minecraft -> Game.setScreen(minecraft, new PunishScreen(NAME, PunishType.BAN)));
 		this.context.waitTicks(1);
 		float unit = Modules.MENU_SCALE.getFloat() * HEIGHT / 1080F;
 		float height = 104 + Modules.BAN_REASONS.get().size() * 34 + 52;
@@ -399,11 +401,11 @@ public final class GameTest implements FabricClientGameTest {
 
 		this.context.runOnClient(minecraft -> {
 			Modules.ANIMATIONS.set(false);
-			minecraft.gui.setScreen(new ClickGuiScreen());
+			Game.setScreen(minecraft, new ClickGuiScreen());
 		});
 		this.context.waitTicks(2);
-		this.context.runOnClient(minecraft -> minecraft.gui.screen().onClose());
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Без анимаций меню закрывается не сразу");
+		this.context.runOnClient(minecraft -> Game.screen(minecraft).onClose());
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Без анимаций меню закрывается не сразу");
 		this.context.runOnClient(minecraft -> Modules.ANIMATIONS.set(true));
 	}
 
@@ -434,7 +436,7 @@ public final class GameTest implements FabricClientGameTest {
 		check(Modules.BAN_KEY.display().equals("СКМ"), "Кнопка мыши не назначилась: " + Modules.BAN_KEY.display());
 		this.input.pressKey(InputConstants.KEY_RSHIFT);
 		this.context.waitTicks(10);
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Меню не закрылось своим биндом");
+		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню не закрылось своим биндом");
 	}
 
 	private void drag(float fromX, float fromY, float toX, float toY) {

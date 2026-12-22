@@ -1,16 +1,12 @@
 package dev.funstaff.tools.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 
 /** Атлас SDF с двумя начертаниями Inter и иконками. Собирается программой tools/AtlasGenerator.java. */
 final class Atlas {
@@ -25,8 +21,7 @@ final class Atlas {
 
 	private final Glyph[][] glyphs = new Glyph[2][CHARS];
 	private final Glyph[] icons = new Glyph[Icon.values().length];
-	private final DynamicTexture texture;
-	final TextureSetup setup;
+	final UiTexture texture;
 	float em;
 	float iconSize;
 	float capHeight;
@@ -35,11 +30,10 @@ final class Atlas {
 		try (InputStream image = open("atlas.png");
 			BufferedReader meta = new BufferedReader(new InputStreamReader(open("atlas.txt"), StandardCharsets.UTF_8))) {
 			this.parse(meta);
-			this.texture = new DynamicTexture(() -> "FunStaffTools atlas", NativeImage.read(image));
+			this.texture = UiTexture.atlas(NativeImage.read(image));
 		} catch (IOException e) {
 			throw new IllegalStateException("Не удалось прочитать атлас FunStaffTools", e);
 		}
-		this.setup = TextureSetup.singleTexture(this.texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 	}
 
 	private static InputStream open(String name) throws IOException {

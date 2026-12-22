@@ -4,16 +4,19 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.config.Category;
 import dev.funstaff.tools.config.Module;
 import dev.funstaff.tools.config.Modules;
-import dev.funstaff.tools.config.Setting;
 import dev.funstaff.tools.config.Setting.Reason;
+import dev.funstaff.tools.config.Setting;
+import dev.funstaff.tools.game.Desktop;
+import dev.funstaff.tools.game.Game;
+import dev.funstaff.tools.game.KeyPress;
+import dev.funstaff.tools.render.Canvas;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
+import dev.funstaff.tools.render.UiTexture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
 import org.jspecify.annotations.Nullable;
 
 /** Главное меню мода: вкладки слева, карточки модулей справа, настройки модуля открываются на месте карточек. */
@@ -46,7 +49,7 @@ public final class ClickGuiScreen extends UiScreen {
 	public ClickGuiScreen() {
 		super("FunStaffTools");
 		InputConstants.Key key = Modules.MENU_KEY.get();
-		this.menuKeyHeld = key.getType() == InputConstants.Type.KEYBOARD && Modules.MENU_KEY.isBound() && InputConstants.isKeyDown(key.getValue());
+		this.menuKeyHeld = key.getType() == Desktop.KEYBOARD && Modules.MENU_KEY.isBound() && Desktop.isKeyDown(key.getValue());
 	}
 
 	@Override
@@ -60,11 +63,11 @@ public final class ClickGuiScreen extends UiScreen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	protected void drawBackground(Canvas canvas) {
 		if (Modules.BLUR.get() && !this.isClosing()) {
-			this.extractBlurredBackground(graphics);
+			this.blur(canvas);
 		}
-		graphics.fill(0, 0, this.width, this.height, Theme.alpha(0x50000000, this.shown()));
+		canvas.fill(Theme.alpha(0x50000000, this.shown()));
 	}
 
 	@Override
@@ -140,8 +143,8 @@ public final class ClickGuiScreen extends UiScreen {
 		float bottom = this.y + H - 36;
 		var player = this.minecraft.player;
 		if (player != null) {
-			this.r.head(player.getSkin().body().texturePath(), this.x + 18, bottom - 13, 26, 7);
-			this.r.text(Renderer2D.SEMIBOLD, this.r.fit(Renderer2D.SEMIBOLD, player.getGameProfile().name(), 12.5F, SIDE - 72), this.x + 54, bottom - 6, 12.5F, Theme.TEXT);
+			this.r.head(UiTexture.skin(player.getSkin()), this.x + 18, bottom - 13, 26, 7);
+			this.r.text(Renderer2D.SEMIBOLD, this.r.fit(Renderer2D.SEMIBOLD, Game.name(player.getGameProfile()), 12.5F, SIDE - 72), this.x + 54, bottom - 6, 12.5F, Theme.TEXT);
 			this.r.text(Renderer2D.MEDIUM, "Модератор", this.x + 54, bottom + 8, 10, Theme.FAINT);
 		}
 	}
@@ -418,33 +421,32 @@ public final class ClickGuiScreen extends UiScreen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	protected boolean onKey(KeyPress press) {
 		if (this.isClosing()) {
-			return super.keyPressed(event);
+			return super.onKey(press);
 		}
 		boolean editing = this.capture != null || this.focus != null;
-		if (this.capture == null && event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_F) {
+		if (this.capture == null && press.control() && press.code() == InputConstants.KEY_F) {
 			this.focus = new TextInput("search", this.search, 40, this::setSearch);
 			return true;
 		}
-		if (!editing && event.isEscape() && this.opened != null) {
+		if (!editing && press.isEscape() && this.opened != null) {
 			this.back();
 			return true;
 		}
-		if (!editing && Modules.MENU_KEY.matches(InputConstants.getKey(event))) {
+		if (!editing && Modules.MENU_KEY.matches(press.key())) {
 			if (!this.menuKeyHeld) {
 				this.onClose();
 			}
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.onKey(press);
 	}
 
 	@Override
-	public boolean keyReleased(KeyEvent event) {
-		if (Modules.MENU_KEY.matches(InputConstants.getKey(event))) {
+	protected void onKeyUp(KeyPress press) {
+		if (Modules.MENU_KEY.matches(press.key())) {
 			this.menuKeyHeld = false;
 		}
-		return super.keyReleased(event);
 	}
 }

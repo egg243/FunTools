@@ -1,19 +1,19 @@
 package dev.funstaff.tools.gui;
 
 import dev.funstaff.tools.config.Setting.Reason;
+import dev.funstaff.tools.game.Game;
+import dev.funstaff.tools.game.KeyPress;
 import dev.funstaff.tools.punish.PunishType;
 import dev.funstaff.tools.punish.Punishments;
+import dev.funstaff.tools.render.Canvas;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
+import dev.funstaff.tools.render.UiTexture;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.resources.Identifier;
 
 /** Выбор причины. Команда уходит только по клику на причину или на «Выдать». */
 public final class PunishScreen extends UiScreen {
@@ -46,24 +46,27 @@ public final class PunishScreen extends UiScreen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		graphics.fill(0, 0, this.width, this.height, Theme.alpha(0x40000000, this.shown()));
+	protected void drawBackground(Canvas canvas) {
+		canvas.fill(Theme.alpha(0x40000000, this.shown()));
 	}
 
-	private Identifier skin() {
+	private UiTexture skin() {
 		ClientPacketListener connection = this.minecraft.getConnection();
-		PlayerInfo info = connection == null ? null : connection.getPlayerInfoIgnoreCase(this.player);
-		if (info != null) {
-			return info.getSkin().body().texturePath();
-		}
-		if (this.minecraft.level != null) {
-			for (AbstractClientPlayer nearby : this.minecraft.level.players()) {
-				if (nearby.getGameProfile().name().equals(this.player)) {
-					return nearby.getSkin().body().texturePath();
+		if (connection != null) {
+			for (PlayerInfo info : connection.getOnlinePlayers()) {
+				if (Game.name(info.getProfile()).equalsIgnoreCase(this.player)) {
+					return UiTexture.skin(info.getSkin());
 				}
 			}
 		}
-		return DefaultPlayerSkin.getDefaultTexture();
+		if (this.minecraft.level != null) {
+			for (AbstractClientPlayer nearby : this.minecraft.level.players()) {
+				if (Game.name(nearby.getGameProfile()).equals(this.player)) {
+					return UiTexture.skin(nearby.getSkin());
+				}
+			}
+		}
+		return UiTexture.defaultSkin();
 	}
 
 	private void punish(Reason reason) {
@@ -163,11 +166,11 @@ public final class PunishScreen extends UiScreen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (!this.isClosing() && event.isConfirmation() && this.focus != null && !this.customReason.isBlank()) {
+	protected boolean onKey(KeyPress press) {
+		if (!this.isClosing() && press.isEnter() && this.focus != null && !this.customReason.isBlank()) {
 			this.punishCustom();
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.onKey(press);
 	}
 }

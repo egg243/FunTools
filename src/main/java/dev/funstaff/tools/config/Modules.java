@@ -9,6 +9,8 @@ import dev.funstaff.tools.config.Setting.Num;
 import dev.funstaff.tools.config.Setting.Reason;
 import dev.funstaff.tools.config.Setting.Reasons;
 import dev.funstaff.tools.config.Setting.Text;
+import dev.funstaff.tools.game.Desktop;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.gui.HudEditorScreen;
 import dev.funstaff.tools.punish.ReportWriter;
 import dev.funstaff.tools.render.Icon;
@@ -55,7 +57,7 @@ public final class Modules {
 
 	// Чат
 	public static final Text SPEC_WORDS = new Text("spec_words", "Слова", "spec, спек", 200);
-	public static final Key SPEC_KEY = new Key("spec_key", "Бинд: принять последнее", InputConstants.Type.KEYBOARD, InputConstants.KEY_Y, false);
+	public static final Key SPEC_KEY = new Key("spec_key", "Бинд: принять последнее", Desktop.KEYBOARD, InputConstants.KEY_Y, false);
 	public static final Num SPEC_COOLDOWN = new Num("spec_cooldown", "Пауза на одного игрока", 10, 0, 120, 5, "с");
 	public static final Bool SPEC_SOUND = new Bool("spec_sound", "Звук", true);
 	public static final Module SPEC = new Module("spec", "Spec-уведомления", "Показывает, кто просит спек. Клик телепортирует к игроку", Icon.EYE, Category.CHAT, true, true, SPEC_WORDS, SPEC_KEY, SPEC_COOLDOWN, SPEC_SOUND);
@@ -104,7 +106,7 @@ public final class Modules {
 	public static final Num HUD_OPACITY = new Num("hud_opacity", "Плотность фона HUD", 85, 20, 100, 1, "%");
 	public static final Module COLORS = new Module("colors", "Цвета", "Акцент и прозрачность", Icon.PALETTE, Category.THEME, false, true, ACCENT, OPACITY, HUD_OPACITY);
 
-	public static final Key MENU_KEY = new Key("menu_key", "Открыть меню", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, false);
+	public static final Key MENU_KEY = new Key("menu_key", "Открыть меню", Desktop.KEYBOARD, InputConstants.KEY_RSHIFT, false);
 	public static final Num MENU_SCALE = new Num("menu_scale", "Масштаб меню", 1.25, 0.75, 2.5, 0.05, "×");
 	public static final Num HUD_SCALE = new Num("hud_scale", "Масштаб HUD", 1.15, 0.75, 2.5, 0.05, "×");
 	public static final Bool BLUR = new Bool("blur", "Размытие за меню", true);
@@ -124,6 +126,6 @@ public final class Modules {
 	}
 
 	private static Action editor() {
-		return new Action("editor", "Расположение на экране", "Изменить", () -> Minecraft.getInstance().gui.setScreen(new HudEditorScreen()));
+		return new Action("editor", "Расположение на экране", "Изменить", () -> Game.setScreen(Minecraft.getInstance(), new HudEditorScreen()));
 	}
 }

@@ -3,6 +3,7 @@ package dev.funstaff.tools.detect;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.detect.RotationAnalyzer.Limits;
 import dev.funstaff.tools.detect.RotationAnalyzer.Target;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.hud.Notifications;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -167,7 +168,7 @@ public final class DetectorService {
 			}
 		}
 		if (worst != null && worstLevel >= Modules.SUSPECT_LEVEL.getFloat()) {
-			found.add(new Suspect(track.player.getGameProfile().name(), worst, Math.round(worstLevel)));
+			found.add(new Suspect(Game.name(track.player.getGameProfile()), worst, Math.round(worstLevel)));
 		}
 	}
 
@@ -177,7 +178,7 @@ public final class DetectorService {
 			return;
 		}
 		track.lastAlert[cheat.ordinal()] = this.tick;
-		String name = track.player.getGameProfile().name();
+		String name = Game.name(track.player.getGameProfile());
 		Notifications.player(cheat.icon, name, name + ": " + cheat.title + " " + value + "%", "Клик: телепорт и проверка", Modules.ALERT_SOUND.get());
 	}
 }

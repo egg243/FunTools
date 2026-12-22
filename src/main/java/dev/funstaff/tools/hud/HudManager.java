@@ -1,17 +1,14 @@
 package dev.funstaff.tools.hud;
 
-import com.mojang.blaze3d.platform.Window;
-import dev.funstaff.tools.FunStaffTools;
 import dev.funstaff.tools.config.ConfigStore;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Game;
+import dev.funstaff.tools.game.HudLayer;
 import dev.funstaff.tools.gui.HudEditorScreen;
+import dev.funstaff.tools.render.Canvas;
 import dev.funstaff.tools.render.Renderer2D;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.Util;
 
 public final class HudManager {
 	public static final float MARGIN = 8;
@@ -23,28 +20,28 @@ public final class HudManager {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, FunStaffTools.id("hud"), (graphics, delta) -> extract(graphics));
+		HudLayer.register(HudManager::drawHud);
 	}
 
 	/** Сколько координат GUI в одной единице HUD. */
 	public static float unit() {
-		Window window = Minecraft.getInstance().getWindow();
-		return Modules.HUD_SCALE.getFloat() * Math.max(window.getHeight() / 1080F, 0.5F) / window.getGuiScale();
+		Minecraft minecraft = Minecraft.getInstance();
+		return Modules.HUD_SCALE.getFloat() * Math.max(minecraft.getWindow().getHeight() / 1080F, 0.5F) / Game.guiScale(minecraft);
 	}
 
-	private static void extract(GuiGraphicsExtractor graphics) {
+	private static void drawHud(Canvas canvas) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.gui.hud.isHidden() || minecraft.gui.screen() instanceof HudEditorScreen) {
+		if (Game.isHudHidden(minecraft) || Game.screen(minecraft) instanceof HudEditorScreen) {
 			return;
 		}
-		long now = Util.getNanos();
+		long now = Game.nanos();
 		float dt = Math.min((now - lastFrame) / 1e9F, 0.1F);
 		lastFrame = now;
 		float unit = unit();
 		Renderer2D r = Renderer2D.INSTANCE;
-		r.begin(graphics, unit);
-		float width = graphics.guiWidth() / unit;
-		float height = graphics.guiHeight() / unit;
+		r.begin(canvas, unit);
+		float width = canvas.width() / unit;
+		float height = canvas.height() / unit;
 		HudDrag.update(minecraft, r, width, height);
 		draw(r, width, height, dt, false);
 		HudDrag.outline(minecraft, r, dt, width, height);

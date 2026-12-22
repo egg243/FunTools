@@ -1,10 +1,11 @@
 package dev.funstaff.tools.gui;
 
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.hud.HudElement;
 import dev.funstaff.tools.hud.HudManager;
+import dev.funstaff.tools.render.Canvas;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Перетаскивание элементов HUD мышью. */
 public final class HudEditorScreen extends UiScreen {
@@ -29,8 +30,8 @@ public final class HudEditorScreen extends UiScreen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		graphics.fill(0, 0, this.width, this.height, Theme.alpha(0x60000000, this.shown()));
+	protected void drawBackground(Canvas canvas) {
+		canvas.fill(Theme.alpha(0x60000000, this.shown()));
 	}
 
 	/** Элементы должны стоять там же, где в игре, поэтому без масштаба. */
@@ -64,6 +65,6 @@ public final class HudEditorScreen extends UiScreen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(new ClickGuiScreen());
+		Game.setScreen(this.minecraft, new ClickGuiScreen());
 	}
 }

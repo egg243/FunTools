@@ -3,6 +3,7 @@ package dev.funstaff.tools.hud;
 import dev.funstaff.tools.chat.ChatNotice;
 import dev.funstaff.tools.chat.CommandQueue;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
@@ -11,7 +12,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /** Уведомления: строка в чате и, по желанию, окно на экране. Кликабельны при открытом чате, последнее также принимается биндом. */
@@ -53,12 +53,12 @@ public final class Notifications {
 	}
 
 	public static void info(Icon icon, String title, String text) {
-		add(new Note(icon, null, title, text, Util.getMillis()), false);
+		add(new Note(icon, null, title, text, Game.millis()), false);
 	}
 
 	/** Клик по такому уведомлению телепортирует к игроку. */
 	public static void player(Icon icon, String player, String title, String text, boolean sound) {
-		add(new Note(icon, player, title, text, Util.getMillis()), sound);
+		add(new Note(icon, player, title, text, Game.millis()), sound);
 	}
 
 	private static void add(Note note, boolean sound) {
@@ -79,7 +79,7 @@ public final class Notifications {
 	}
 
 	private static void removeExpired() {
-		long limit = Util.getMillis() - Modules.NOTIFY_TIME.getInt() * 1000L;
+		long limit = Game.millis() - Modules.NOTIFY_TIME.getInt() * 1000L;
 		NOTES.removeIf(note -> note.created < limit);
 	}
 
@@ -210,7 +210,7 @@ public final class Notifications {
 		private void drawNote(Renderer2D r, Note note, float x, float y) {
 			float unit = HudManager.unit();
 			float life = Modules.NOTIFY_TIME.getInt() * 1000F;
-			float left = note == SAMPLE ? 1 : Math.clamp(1 - (Util.getMillis() - note.created) / life, 0, 1);
+			float left = note == SAMPLE ? 1 : Math.clamp(1 - (Game.millis() - note.created) / life, 0, 1);
 			y += note.slot * (this.y() > 0.5F ? -(ROW + GAP) : ROW + GAP);
 			note.x = x * unit;
 			note.y = y * unit;

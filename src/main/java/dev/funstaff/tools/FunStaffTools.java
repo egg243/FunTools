@@ -16,17 +16,12 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class FunStaffTools implements ClientModInitializer {
 	public static final String ID = "funstafftools";
 	public static final Logger LOGGER = LoggerFactory.getLogger("FunStaffTools");
-
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(ID, path);
-	}
 
 	/** Папка мода: настройки и отчёты. */
 	public static Path directory() {

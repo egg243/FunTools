@@ -1,8 +1,8 @@
 package dev.funstaff.tools.punish;
 
-import com.mojang.blaze3d.Blaze3D;
 import dev.funstaff.tools.FunStaffTools;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Desktop;
 import dev.funstaff.tools.hud.Notifications;
 import dev.funstaff.tools.punish.Punishments.Entry;
 import dev.funstaff.tools.render.Icon;
@@ -71,7 +71,7 @@ public final class ReportWriter {
 	public static void openFolder() {
 		try {
 			Files.createDirectories(folder());
-			Blaze3D.openPath(folder());
+			Desktop.openPath(folder());
 		} catch (IOException e) {
 			FunStaffTools.LOGGER.error("Не удалось открыть {}", folder(), e);
 			Notifications.info(Icon.FILE, "Папка не открылась", folder().toString());

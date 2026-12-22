@@ -3,6 +3,10 @@ package dev.funstaff.tools.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.config.Setting;
+import dev.funstaff.tools.game.Game;
+import dev.funstaff.tools.game.GameScreen;
+import dev.funstaff.tools.game.KeyPress;
+import dev.funstaff.tools.render.Canvas;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
@@ -11,20 +15,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Основа экранов мода. Экран рисуется целиком каждый кадр и заодно собирает зоны нажатия,
  * поэтому нарисованное и кликабельное не могут разойтись.
  */
-abstract class UiScreen extends Screen {
+abstract class UiScreen extends GameScreen {
 	protected final Renderer2D r = Renderer2D.INSTANCE;
 	private final List<Zone> zones = new ArrayList<>();
 	private final Map<String, Float> animations = new HashMap<>();
@@ -35,7 +33,7 @@ abstract class UiScreen extends Screen {
 	protected float screenHeight;
 	protected float dt;
 	private float unit = 1;
-	private long lastFrame = Util.getNanos();
+	private long lastFrame = Game.nanos();
 	private static final float OPEN_TIME = 0.24F;
 	private static final float CLOSE_TIME = 0.12F;
 	private static final float PAGE_TIME = 0.26F;
@@ -73,18 +71,17 @@ abstract class UiScreen extends Screen {
 		var window = this.minecraft.getWindow();
 		float wanted = Modules.MENU_SCALE.getFloat() * window.getHeight() / 1080F;
 		float fits = Math.min((window.getWidth() - 24) / this.contentWidth(), (window.getHeight() - 24) / this.contentHeight());
-		return Math.max(Math.min(wanted, fits), 0.1F) / window.getGuiScale();
+		return Math.max(Math.min(wanted, fits), 0.1F) / Game.guiScale(this.minecraft);
 	}
 
 	@Override
-	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseXGui, int mouseYGui, float partial) {
-		var window = this.minecraft.getWindow();
-		long now = Util.getNanos();
+	protected final void drawFrame(Canvas canvas) {
+		long now = Game.nanos();
 		this.dt = Math.min((now - this.lastFrame) / 1e9F, 0.1F);
 		this.lastFrame = now;
 		this.unit = this.computeUnit();
-		this.mouseX = (float) this.minecraft.mouseHandler.getScaledXPos(window) / this.unit;
-		this.mouseY = (float) this.minecraft.mouseHandler.getScaledYPos(window) / this.unit;
+		this.mouseX = (float) Game.mouseX(this.minecraft) / this.unit;
+		this.mouseY = (float) Game.mouseY(this.minecraft) / this.unit;
 		this.screenWidth = this.width / this.unit;
 		this.screenHeight = this.height / this.unit;
 		this.opened = Theme.progress(this.opened, this.dt, this.closing ? -CLOSE_TIME : OPEN_TIME);
@@ -97,7 +94,7 @@ abstract class UiScreen extends Screen {
 			this.drag.run();
 		}
 		this.zones.clear();
-		this.r.begin(graphics, this.unit);
+		this.r.begin(canvas, this.unit);
 		float t = this.shown();
 		this.r.push(t, 1 - this.entrance() * (1 - t), this.screenWidth / 2, this.screenHeight / 2, 0, this.entrance() * 160 * (1 - t));
 		this.draw();
@@ -134,7 +131,7 @@ abstract class UiScreen extends Screen {
 	}
 
 	private void finishClosing() {
-		if (this.minecraft.gui.screen() == this) {
+		if (Game.screen(this.minecraft) == this) {
 			super.onClose();
 		}
 	}
@@ -247,14 +244,14 @@ abstract class UiScreen extends Screen {
 	// ---- Ввод ----
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	protected boolean onPress(double x, double y, int button) {
 		if (this.closing) {
 			return true;
 		}
-		this.mouseX = (float) event.x() / this.unit;
-		this.mouseY = (float) event.y() / this.unit;
+		this.mouseX = (float) x / this.unit;
+		this.mouseY = (float) y / this.unit;
 		if (this.capture != null) {
-			this.capture.set(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			this.capture.set(InputConstants.Type.MOUSE.getOrCreate(button));
 			this.capture = null;
 			return true;
 		}
@@ -263,7 +260,7 @@ abstract class UiScreen extends Screen {
 			Zone zone = this.zones.get(i);
 			if (this.inside(zone.x, zone.y, zone.w, zone.h)) {
 				this.focus = null;
-				zone.click.run(event.button());
+				zone.click.run(button);
 				return true;
 			}
 		}
@@ -272,47 +269,46 @@ abstract class UiScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	protected void onRelease() {
 		this.drag = null;
-		return super.mouseReleased(event);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	protected boolean onKey(KeyPress press) {
 		if (this.closing) {
-			if (event.isEscape()) {
+			if (press.isEscape()) {
 				this.onClose();
 			}
 			return true;
 		}
 		if (this.capture != null) {
-			if (event.isEscape()) {
+			if (press.isEscape()) {
 				this.capture.set(InputConstants.UNKNOWN);
 			} else if (this.capture.mouseOnly) {
 				return true;
 			} else {
-				this.capture.set(InputConstants.getKey(event));
+				this.capture.set(press.key());
 			}
 			this.capture = null;
 			return true;
 		}
 		if (this.focus != null) {
-			if (event.isEscape() || event.isConfirmation()) {
+			if (press.isEscape() || press.isEnter()) {
 				this.focus = null;
 			} else {
-				this.focus.keyPressed(event);
+				this.focus.keyPressed(press);
 			}
 			return true;
 		}
-		return super.keyPressed(event);
+		return false;
 	}
 
 	@Override
-	public boolean charTyped(CharacterEvent event) {
+	protected boolean onType(String text) {
 		if (this.focus != null) {
-			this.focus.insert(event.codepointAsString());
+			this.focus.insert(text);
 			return true;
 		}
-		return super.charTyped(event);
+		return false;
 	}
 }

@@ -2,6 +2,8 @@ package dev.funstaff.tools.chat;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.ChatMouse;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.gui.PunishScreen;
 import dev.funstaff.tools.hud.HudDrag;
 import dev.funstaff.tools.hud.Notifications;
@@ -13,12 +15,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /** Всё, что связано с чатом: входящие сообщения, отправленные команды и клики. */
@@ -30,7 +27,7 @@ public final class ChatHooks {
 
 	public static void register() {
 		ClientReceiveMessageEvents.CHAT.register((message, signed, sender, type, time) -> {
-			String author = sender != null ? sender.name() : null;
+			String author = sender != null ? Game.name(sender) : null;
 			onSpec(message.getString(), author, signed != null ? signed.signedContent() : null);
 		});
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
@@ -45,14 +42,9 @@ public final class ChatHooks {
 			Punishments.onCommandSent(command);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(VanishTracker::tick);
-		ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
-			if (screen instanceof ChatScreen) {
-				ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !onChatClick(minecraft, event));
-				ScreenMouseEvents.beforeMouseRelease(screen).register((current, event) -> {
-					if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-						HudDrag.release(event.x(), event.y());
-					}
-				});
+		ChatMouse.register(ChatHooks::onChatClick, (x, y, button) -> {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+				HudDrag.release(x, y);
 			}
 		});
 	}
@@ -70,7 +62,7 @@ public final class ChatHooks {
 		if (name == null || PlayerNames.isSelf(name)) {
 			return;
 		}
-		long now = Util.getMillis();
+		long now = Game.millis();
 		Long last = LAST_SPEC.get(name);
 		if (last != null && now - last < Modules.SPEC_COOLDOWN.getInt() * 1000L) {
 			return;
@@ -80,23 +72,24 @@ public final class ChatHooks {
 	}
 
 	/** true: клик обработан модом. Чат нарисован поверх HUD, поэтому его строки проверяются раньше. */
-	private static boolean onChatClick(Minecraft minecraft, MouseButtonEvent event) {
-		boolean left = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
+	private static boolean onChatClick(Minecraft minecraft, double x, double y, int button, boolean shift) {
+		boolean left = button == InputConstants.MOUSE_BUTTON_LEFT;
+		ChatLine line = ChatLineFinder.find(minecraft, x, y);
 		if (left) {
-			String notified = ChatNameFinder.findNotified(minecraft, event.x(), event.y());
+			String notified = line == null ? null : line.notified();
 			if (notified != null) {
 				Notifications.accept(notified);
 				return true;
 			}
 		}
 		// С Shift остаётся обычное поведение игры: вставка ника в строку
-		if (Modules.MUTE.isEnabled() && !event.hasShiftDown() && Modules.MUTE_BUTTON.matches(InputConstants.Type.MOUSE.getOrCreate(event.button()))) {
-			String name = ChatNameFinder.find(minecraft, event.x(), event.y());
+		if (Modules.MUTE.isEnabled() && !shift && Modules.MUTE_BUTTON.matches(InputConstants.Type.MOUSE.getOrCreate(button))) {
+			String name = line == null ? null : line.name();
 			if (name != null && !PlayerNames.isSelf(name)) {
-				minecraft.gui.setScreen(new PunishScreen(name, PunishType.MUTE));
+				Game.setScreen(minecraft, new PunishScreen(name, PunishType.MUTE));
 				return true;
 			}
 		}
-		return left && HudDrag.press(minecraft, event.x(), event.y());
+		return left && HudDrag.press(minecraft, x, y);
 	}
 }

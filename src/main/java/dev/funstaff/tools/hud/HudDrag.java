@@ -1,6 +1,6 @@
 package dev.funstaff.tools.hud;
 
-import com.mojang.blaze3d.platform.Window;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
 import net.minecraft.client.Minecraft;
@@ -26,7 +26,7 @@ public final class HudDrag {
 	/** Нажата левая кнопка, x и y в координатах GUI. true: под курсором элемент HUD. */
 	public static boolean press(Minecraft minecraft, double x, double y) {
 		dragged = null;
-		if (minecraft.gui.hud.isHidden()) {
+		if (Game.isHudHidden(minecraft)) {
 			return false;
 		}
 		Renderer2D r = Renderer2D.INSTANCE;
@@ -59,7 +59,7 @@ public final class HudDrag {
 			return;
 		}
 		// Чат закрыли, не отпустив кнопку, или элемент пропал
-		if (!(minecraft.gui.screen() instanceof ChatScreen) || !shown(dragged)) {
+		if (!(Game.screen(minecraft) instanceof ChatScreen) || !shown(dragged)) {
 			dragged = null;
 			return;
 		}
@@ -74,7 +74,7 @@ public final class HudDrag {
 	/** Рамка вокруг элемента, который можно взять. */
 	static void outline(Minecraft minecraft, Renderer2D r, float dt, float screenWidth, float screenHeight) {
 		HudElement target = dragged;
-		if (target == null && minecraft.gui.screen() instanceof ChatScreen) {
+		if (target == null && Game.screen(minecraft) instanceof ChatScreen) {
 			target = at(r, mouseX(minecraft), mouseY(minecraft), screenWidth, screenHeight);
 		}
 		if (target != null && target != outlined) {
@@ -113,12 +113,10 @@ public final class HudDrag {
 	}
 
 	private static float mouseX(Minecraft minecraft) {
-		Window window = minecraft.getWindow();
-		return (float) minecraft.mouseHandler.getScaledXPos(window) / HudManager.unit();
+		return (float) Game.mouseX(minecraft) / HudManager.unit();
 	}
 
 	private static float mouseY(Minecraft minecraft) {
-		Window window = minecraft.getWindow();
-		return (float) minecraft.mouseHandler.getScaledYPos(window) / HudManager.unit();
+		return (float) Game.mouseY(minecraft) / HudManager.unit();
 	}
 }

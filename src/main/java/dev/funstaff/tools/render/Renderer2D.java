@@ -1,15 +1,7 @@
 package dev.funstaff.tools.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import dev.funstaff.tools.mixin.GuiGraphicsExtractorAccessor;
 import java.util.ArrayDeque;
 import java.util.Objects;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,7 +23,7 @@ public final class Renderer2D {
 	private static final ArrayDeque<UiBatch> POOL = new ArrayDeque<>();
 
 	private @Nullable Atlas atlas;
-	private @Nullable GuiGraphicsExtractor graphics;
+	private @Nullable Canvas canvas;
 	private UiBatch batch = new UiBatch();
 	private float scale = 1;
 	private float alpha = 1;
@@ -52,11 +44,11 @@ public final class Renderer2D {
 		}
 	}
 
-	public void begin(GuiGraphicsExtractor graphics, float scale) {
-		if (this.graphics != null) {
+	public void begin(Canvas canvas, float scale) {
+		if (this.canvas != null) {
 			throw new IllegalStateException("Renderer2D уже рисует");
 		}
-		this.graphics = graphics;
+		this.canvas = canvas;
 		this.scale = scale;
 		this.alpha = 1;
 		this.zoom = 1;
@@ -64,15 +56,15 @@ public final class Renderer2D {
 		this.moveY = 0;
 		this.stateDepth = 0;
 		this.clipDepth = 0;
-		this.startBatch(this.atlas().setup);
+		this.startBatch(this.atlas().texture);
 	}
 
 	public void end() {
 		this.flush();
-		this.graphics = null;
+		this.canvas = null;
 	}
 
-	private void startBatch(TextureSetup texture) {
+	private void startBatch(UiTexture texture) {
 		UiBatch pooled = POOL.poll();
 		this.batch = pooled != null ? pooled : new UiBatch();
 		this.batch.start(texture);
@@ -84,7 +76,7 @@ public final class Renderer2D {
 			return;
 		}
 		this.batch.finish();
-		((GuiGraphicsExtractorAccessor) Objects.requireNonNull(this.graphics)).funstaff$renderState().addGuiElement(this.batch);
+		Objects.requireNonNull(this.canvas).submit(this.batch);
 	}
 
 	private Atlas atlas() {
@@ -287,14 +279,13 @@ public final class Renderer2D {
 
 	// ---- Голова игрока ----
 
-	public void head(Identifier skin, float x, float y, float size, float radius) {
-		AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(skin);
+	public void head(UiTexture skin, float x, float y, float size, float radius) {
 		this.flush();
-		this.startBatch(TextureSetup.singleTexture(texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)));
+		this.startBatch(skin);
 		float half = size / 2;
 		this.quad(x, y, x + size, y + size, 8 / 64F, 8 / 64F, 16 / 64F, 16 / 64F, -half, -half, half, half, IMAGE, radius, 0, half, half, 0xFFFFFFFF);
 		this.quad(x, y, x + size, y + size, 40 / 64F, 8 / 64F, 48 / 64F, 16 / 64F, -half, -half, half, half, IMAGE, radius, 0, half, half, 0xFFFFFFFF);
 		this.flush();
-		this.startBatch(this.atlas().setup);
+		this.startBatch(this.atlas().texture);
 	}
 }

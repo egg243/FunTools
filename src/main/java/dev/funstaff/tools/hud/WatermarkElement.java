@@ -1,13 +1,13 @@
 package dev.funstaff.tools.hud;
 
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
 import java.time.LocalTime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.util.Util;
 
 /** Название, FPS, пинг и время. Строки пересобираются дважды в секунду, а не каждый кадр. */
 final class WatermarkElement extends HudElement {
@@ -30,7 +30,7 @@ final class WatermarkElement extends HudElement {
 	}
 
 	private void refresh() {
-		long now = Util.getMillis();
+		long now = Game.millis();
 		if (now - this.updated < REFRESH) {
 			return;
 		}

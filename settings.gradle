@@ -10,3 +10,10 @@ pluginManagement {
 }
 
 rootProject.name = 'funstafftools'
+
+// Порядок важен: папка src/1.21.8-26.2 подключается ко всем версиям между этими двумя
+gradle.ext.minecraftVersions = ['1.21.4', '1.21.8', '1.21.11', '26.2', '26.3']
+gradle.ext.minecraftVersions.each { version ->
+	include version
+	project(":${version}").projectDir = file("versions/${version}")
+}

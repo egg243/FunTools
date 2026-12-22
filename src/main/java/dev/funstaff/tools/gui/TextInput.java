@@ -1,13 +1,12 @@
 package dev.funstaff.tools.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.funstaff.tools.game.Game;
+import dev.funstaff.tools.game.KeyPress;
 import dev.funstaff.tools.render.Renderer2D;
 import dev.funstaff.tools.render.Theme;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.util.StringUtil;
-import net.minecraft.util.Util;
 
 /** Поле ввода одной строки. onChange вызывается на каждое изменение. */
 final class TextInput {
@@ -20,7 +19,7 @@ final class TextInput {
 	private int caret;
 	private boolean selected;
 	private float scroll;
-	private long touched = Util.getMillis();
+	private long touched = Game.millis();
 
 	TextInput(String key, String value, int maxLength, Consumer<String> onChange) {
 		this.key = key;
@@ -36,7 +35,7 @@ final class TextInput {
 
 	void insert(String text) {
 		StringBuilder clean = new StringBuilder();
-		text.codePoints().filter(StringUtil::isAllowedChatCharacter).forEach(clean::appendCodePoint);
+		text.codePoints().filter(Game::isAllowedInChat).forEach(clean::appendCodePoint);
 		if (this.selected) {
 			this.value = "";
 			this.caret = 0;
@@ -51,7 +50,7 @@ final class TextInput {
 	}
 
 	private void changed() {
-		this.touched = Util.getMillis();
+		this.touched = Game.millis();
 		this.onChange.accept(this.value);
 	}
 
@@ -71,13 +70,13 @@ final class TextInput {
 	private void move(int to) {
 		this.caret = Math.clamp(to, 0, this.value.length());
 		this.selected = false;
-		this.touched = Util.getMillis();
+		this.touched = Game.millis();
 	}
 
-	boolean keyPressed(KeyEvent event) {
+	boolean keyPressed(KeyPress press) {
 		var keyboard = Minecraft.getInstance().keyboardHandler;
 		// Сравниваются физические клавиши: на русской раскладке символы другие
-		int shortcut = event.hasControlDownWithQuirk() ? event.key() : -1;
+		int shortcut = press.control() ? press.code() : -1;
 		if (shortcut == InputConstants.KEY_A) {
 			this.selected = !this.value.isEmpty();
 		} else if (shortcut == InputConstants.KEY_C) {
@@ -88,7 +87,7 @@ final class TextInput {
 		} else if (shortcut == InputConstants.KEY_V) {
 			this.insert(keyboard.getClipboard());
 		} else {
-			switch (event.key()) {
+			switch (press.code()) {
 				case InputConstants.KEY_BACKSPACE -> this.remove(this.caret - 1, this.caret);
 				case InputConstants.KEY_DELETE -> this.remove(this.caret, this.caret + 1);
 				case InputConstants.KEY_LEFT -> this.move(this.caret - 1);
@@ -124,7 +123,7 @@ final class TextInput {
 			r.rect(x - this.scroll, middle - 8, r.width(Renderer2D.MEDIUM, this.value, SIZE), 16, 2, Theme.alpha(Theme.accent(), 0.4F));
 		}
 		r.text(Renderer2D.MEDIUM, this.value, x - this.scroll, middle, SIZE, Theme.TEXT);
-		if ((Util.getMillis() - this.touched) / BLINK % 2 == 0) {
+		if ((Game.millis() - this.touched) / BLINK % 2 == 0) {
 			r.rect(x + caretX - this.scroll, middle - 7, 1.2F, 14, 0, Theme.accent());
 		}
 		r.popClip();

@@ -1,22 +1,15 @@
 package dev.funstaff.tools.chat;
 
-import dev.funstaff.tools.FunStaffTools;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.render.Theme;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /** Строка мода в чате: «Название --> ник текст — подсказка» в цветах темы. Видна только самому модератору. */
 public final class ChatNotice {
-	private static final Identifier TELEPORT = FunStaffTools.id("teleport");
-
 	private ChatNotice() {
 	}
 
@@ -34,7 +27,7 @@ public final class ChatNotice {
 		line.append(part(title.substring(0, split), from));
 		line.append(part(title.substring(split) + " — " + text, Theme.TEXT));
 		if (player != null) {
-			line.withStyle(style -> style.withClickEvent(new ClickEvent.Custom(TELEPORT, Optional.of(StringTag.valueOf(player)))));
+			line.withStyle(style -> style.withClickEvent(TeleportClick.to(player)));
 		}
 		return line;
 	}
@@ -47,12 +40,6 @@ public final class ChatNotice {
 	public static void show(@Nullable String player, String title, String text) {
 		Minecraft minecraft = Minecraft.getInstance();
 		Component line = build(player, title, text);
-		minecraft.schedule(() -> minecraft.gui.hud.getChat().addClientSystemMessage(line));
-	}
-
-	static @Nullable String player(Style style) {
-		return style.getClickEvent() instanceof ClickEvent.Custom custom && custom.id().equals(TELEPORT)
-			? custom.payload().flatMap(tag -> tag.asString()).orElse(null)
-			: null;
+		minecraft.schedule(() -> Game.addChat(minecraft, line));
 	}
 }

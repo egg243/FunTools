@@ -3,11 +3,11 @@ package dev.funstaff.tools.hud;
 import dev.funstaff.tools.config.Module;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.config.Setting;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.render.Icon;
 import dev.funstaff.tools.render.Theme;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.Util;
 
 final class KeybindsElement extends ListElement {
 	private static final long REFRESH = 250;
@@ -20,7 +20,7 @@ final class KeybindsElement extends ListElement {
 
 	@Override
 	List<Row> rows(boolean preview) {
-		long now = Util.getMillis();
+		long now = Game.millis();
 		if (now - this.updated >= REFRESH) {
 			this.updated = now;
 			List<Row> next = new ArrayList<>();

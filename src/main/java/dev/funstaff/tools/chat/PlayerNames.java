@@ -1,5 +1,6 @@
 package dev.funstaff.tools.chat;
 
+import dev.funstaff.tools.game.Game;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -31,10 +32,10 @@ public final class PlayerNames {
 			return;
 		}
 		for (PlayerInfo info : connection.getOnlinePlayers()) {
-			remember(info.getProfile().name());
+			remember(Game.name(info.getProfile()));
 		}
 		for (Player player : minecraft.level.players()) {
-			remember(player.getGameProfile().name());
+			remember(Game.name(player.getGameProfile()));
 		}
 	}
 

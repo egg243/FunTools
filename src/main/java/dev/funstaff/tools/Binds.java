@@ -2,6 +2,7 @@ package dev.funstaff.tools;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.config.Modules;
+import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.gui.ClickGuiScreen;
 import dev.funstaff.tools.gui.PunishScreen;
 import dev.funstaff.tools.hud.Notifications;
@@ -22,13 +23,13 @@ public final class Binds {
 			return false;
 		}
 		if (Modules.MENU_KEY.matches(key)) {
-			minecraft.gui.setScreen(new ClickGuiScreen());
+			Game.setScreen(minecraft, new ClickGuiScreen());
 			return true;
 		}
 		if (Modules.BAN.isEnabled() && Modules.BAN_KEY.matches(key)) {
 			Player target = TargetFinder.find(minecraft, Modules.BAN_RANGE.getFloat(), Modules.BAN_WALLS.get());
 			if (target != null) {
-				minecraft.gui.setScreen(new PunishScreen(target.getGameProfile().name(), PunishType.BAN));
+				Game.setScreen(minecraft, new PunishScreen(Game.name(target.getGameProfile()), PunishType.BAN));
 				return true;
 			}
 		}
