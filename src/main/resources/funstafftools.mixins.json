@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "dev.funstaff.tools.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientPacketListenerMixin",
+		"GuiGraphicsExtractorAccessor",
+		"KeyMappingMixin",
+		"RenderPipelinesInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

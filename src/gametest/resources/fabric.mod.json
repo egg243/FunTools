@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "funstafftools-test",
+	"version": "1.0.0",
+	"name": "FunStaffTools Test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.funstaff.tools.test.LogicTest", "dev.funstaff.tools.test.GameTest"]
+	}
+}

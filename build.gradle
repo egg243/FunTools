@@ -1,0 +1,60 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = 'funstafftools'
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'funstafftools-test'
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+// Тесты клиента делятся на две независимые части со своими папками, чтобы запускать их одновременно:
+// ./gradlew runGameTestModeration runGameTestInterface --configuration-cache
+loom {
+	runs {
+		['Moderation', 'Interface'].each { part ->
+			create("gameTest${part}") {
+				inherit clientGameTest
+				property 'funstaff.part', part
+				runDir "build/run/${part}"
+				ideConfigGenerated = false
+				// -Pgraphics=vulkan проверяет второй графический движок игры
+				if (project.hasProperty('graphics')) {
+					programArgs '--graphicsBackend', project.property('graphics')
+				}
+			}
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

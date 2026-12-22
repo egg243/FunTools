@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "funstafftools",
+	"version": "${version}",
+	"name": "FunStaffTools",
+	"description": "Инструменты модератора: анализ ротаций, бан и мут по бинду, отчёты, spec-уведомления, AutoVanish.",
+	"license": "All-Rights-Reserved",
+	"icon": "assets/funstafftools/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.funstaff.tools.FunStaffTools"]
+	},
+	"mixins": ["funstafftools.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
