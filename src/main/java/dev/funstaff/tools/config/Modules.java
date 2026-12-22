@@ -69,7 +69,7 @@ public final class Modules {
 	public static final Module MUTE = new Module("mute", "Мут из чата", "Нажми на ник в открытом чате и выбери причину", Icon.MUTE, Category.PUNISH, true, true, MUTE_BUTTON, MUTE_COMMAND, MUTE_IP_COMMAND, MUTE_REASONS);
 
 	public static final Text DUPEIP_COMMAND = new Text("dupeip_command", "Команда", "/dupeip {player}", 200);
-	public static final Num DUPEIP_WAIT = new Num("dupeip_wait", "Собирать ответ сервера", 3, 1, 15, 1, "с");
+	public static final Num DUPEIP_WAIT = new Num("dupeip_wait", "Ждать ответ сервера", 3, 1, 15, 1, "с");
 	public static final Module DUPEIP = new Module("dupeip", "DupeIP", "Вкладка в меню наказаний: аккаунты с того же IP", Icon.SEARCH, Category.PUNISH, true, true, DUPEIP_COMMAND, DUPEIP_WAIT);
 
 	public static final Num BAN_COOLDOWN = new Num("ban_cooldown", "КД на бан", 190, 5, 600, 5, "с");

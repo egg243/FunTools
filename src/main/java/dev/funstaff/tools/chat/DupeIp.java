@@ -4,18 +4,26 @@ import dev.funstaff.tools.config.Modules;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Проверка аккаунтов с того же IP. Формат ответа зависит от сервера, поэтому собираются
- * все системные строки, пришедшие за заданное время после отправки команды.
+ * Проверка аккаунтов с того же IP. Ответ сервера: «Scanning ник.», затем
+ * «[Online] [Offline] [Banned] [IPBanned] (число)» и ники через запятую.
  */
 public final class DupeIp {
-	private static final int MAX_LINES = 100;
+	private static final Pattern SCANNING = Pattern.compile("Scanning \\S+", Pattern.CASE_INSENSITIVE);
+	private static final Pattern LEGEND = Pattern.compile("\\[Online].*?(?:\\((\\d{1,6})\\))?", Pattern.CASE_INSENSITIVE);
+	private static final Pattern NAMES = Pattern.compile("[\\w.*+-]{1,32}(?:\\s*,\\s*[\\w.*+-]{1,32})*,?");
 	private static @Nullable DupeIp active;
 	private final String command;
-	private final List<String> lines = new ArrayList<>();
+	private final List<ColoredLine> lines = new ArrayList<>();
 	private boolean sent;
+	private boolean legend;
+	private int expected;
+	private int names;
 	private boolean done;
 	private int ticksLeft;
 
@@ -45,7 +53,7 @@ public final class DupeIp {
 		return this.done;
 	}
 
-	public List<String> lines() {
+	public List<ColoredLine> lines() {
 		return Collections.unmodifiableList(this.lines);
 	}
 
@@ -56,16 +64,36 @@ public final class DupeIp {
 		}
 	}
 
-	static void onMessage(String message) {
+	static void onMessage(Component message) {
 		if (active == null || !active.sent) {
 			return;
 		}
-		for (String line : message.split("\\R")) {
-			String clean = line.replaceAll("§.", "").replaceAll("\\p{Cntrl}", " ").strip();
-			if (!clean.isEmpty() && active.lines.size() < MAX_LINES) {
-				active.lines.add(clean);
-			}
+		for (ColoredLine line : ColoredLine.split(message)) {
+			active.accept(line);
 		}
+		if (active.isComplete()) {
+			clear();
+		}
+	}
+
+	/** Берёт только строки самого DupeIP, остальной чат пропускает. */
+	private void accept(ColoredLine line) {
+		Matcher legend = LEGEND.matcher(line.text());
+		if (this.lines.isEmpty() && SCANNING.matcher(line.text()).matches()) {
+			this.lines.add(line);
+		} else if (!this.legend && legend.matches()) {
+			this.legend = true;
+			this.expected = legend.group(1) == null ? 0 : Integer.parseInt(legend.group(1));
+			this.lines.add(line);
+		} else if (this.legend && !this.isComplete() && NAMES.matcher(line.text()).matches()) {
+			this.names += line.text().split(",").length;
+			this.lines.add(line);
+		}
+	}
+
+	/** Число в скобках говорит, сколько ников ждать. Без него хватает первой строки с никами. */
+	private boolean isComplete() {
+		return this.legend && this.names >= Math.max(1, this.expected);
 	}
 
 	static void tick() {

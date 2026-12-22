@@ -6,6 +6,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.FunStaffTools;
 import dev.funstaff.tools.chat.ChatNotice;
+import dev.funstaff.tools.chat.ColoredLine;
 import dev.funstaff.tools.chat.DupeIp;
 import dev.funstaff.tools.chat.VanishTracker;
 import dev.funstaff.tools.config.Category;
@@ -230,10 +231,9 @@ public final class GameTest implements FabricClientGameTest {
 		this.click(tabX, tabs);
 		this.context.waitTicks(10);
 		check(this.sent.equals(once), "DupeIP не отправлен: " + this.sent);
-		world.getServer().runCommand("tellraw @a \"Аккаунты с IP игрока " + NAME + ":\\n§aAlt_One§r, Alt_Two, Alt_Three, Alt_Four, Alt_Five, Alt_Six, Alt_Seven, Alt_Eight\"");
-		this.context.waitTicks(15);
 		this.context.takeScreenshot("02-dupeip-wait");
-		this.context.waitTicks(wait);
+		this.dupeAnswer(world, 8, "{text:'zarabotok40',color:'green'},{text:', zarabotok39, zarabotok38, zarabotok37',color:'gray'},{text:', zarabotok36, zarabotok35',color:'red'},{text:', zarabotok34, zarabotok33',color:'yellow'}");
+		this.context.waitTicks(15);
 		this.context.takeScreenshot("02-dupeip");
 		// Пока окно открыто, возврат на вкладку не шлёт команду заново, а кнопка шлёт
 		float height = this.dupeHeight();
@@ -246,9 +246,11 @@ public final class GameTest implements FabricClientGameTest {
 		this.click(WIDTH / 2F, top + (104 + height + 12 + 13) * unit);
 		this.context.waitTicks(10);
 		check(this.sent.size() == 2, "«Проверить снова» не сработало: " + this.sent);
-		for (int i = 1; i <= 20; i++) {
-			world.getServer().runCommand("tellraw @a \"Alt_" + i + "\"");
+		StringBuilder names = new StringBuilder("Alt_0");
+		for (int i = 1; i < 90; i++) {
+			names.append(", Alt_").append(i);
 		}
+		this.dupeAnswer(world, 90, "{text:'" + names + "',color:'gray'}");
 		this.context.waitTicks(20);
 		this.context.runOnClient(minecraft -> Game.screen(minecraft).mouseScrolled(0, 0, 0, -30));
 		this.context.waitTicks(20);
@@ -256,17 +258,33 @@ public final class GameTest implements FabricClientGameTest {
 		this.closePunish();
 		this.context.waitTicks(wait);
 
+		// Ники двумя сообщениями с кодами §, вокруг чужие строки
 		DupeIp check = this.context.computeOnClient(minecraft -> DupeIp.start(NAME));
-		world.getServer().runCommand("tellraw @a \"рано\"");
-		this.context.runOnClient(minecraft -> check(!check.isDone(), "Проверка закончилась сразу"));
 		this.context.waitTicks(10);
-		world.getServer().runCommand("tellraw @a \"Первый\\n\\n§cВторой\"");
-		this.context.waitTicks(wait + 5);
-		world.getServer().runCommand("tellraw @a \"поздно\"");
+		say(world, "'Игрок зашёл'");
+		say(world, "'Scanning Alt_1.\\n[Online] [Offline] [Banned] [IPBanned] (3)'");
+		say(world, "'Анти-Чит » zarabotok39 не прошёл проверку Hitboxes (x1) , type=armor_stand'");
+		say(world, "'§aAlt_1§7, Alt_2,'");
+		this.context.waitTicks(5);
+		this.context.runOnClient(minecraft -> check(!check.isDone(), "Проверка закончилась раньше последнего ника"));
+		say(world, "'§cAlt_3'");
+		say(world, "'Alt_4'");
 		this.context.waitTicks(5);
 		this.context.runOnClient(minecraft -> {
-			check(check.isDone(), "Проверка не закончилась");
-			check(check.lines().containsAll(List.of("Первый", "Второй")) && !check.lines().contains("поздно") && !check.lines().contains(""), "Неверный ответ: " + check.lines());
+			check(check.isDone(), "Проверка не закончилась после последнего ника");
+			List<String> lines = check.lines().stream().map(ColoredLine::text).toList();
+			check(lines.equals(List.of("Scanning Alt_1.", "[Online] [Offline] [Banned] [IPBanned] (3)", "Alt_1, Alt_2,", "Alt_3")), "Неверный ответ: " + lines);
+			int[] colors = check.lines().get(2).colors();
+			check(colors[0] == 0xFF55FF55 && colors[7] == 0xFFAAAAAA && check.lines().get(3).colors()[0] == 0xFFFF5555 && check.lines().get(0).colors()[0] == 0, "Неверные цвета: " + Arrays.toString(colors));
+		});
+
+		// Без ответа проверка заканчивается по времени и не берёт чужие строки
+		DupeIp silent = this.context.computeOnClient(minecraft -> DupeIp.start(NAME));
+		this.context.waitTicks(10);
+		say(world, "'Игрок вышел'");
+		this.context.waitTicks(wait + 5);
+		this.context.runOnClient(minecraft -> {
+			check(silent.isDone() && silent.lines().isEmpty(), "Чужие строки в ответе: " + silent.lines());
 			Modules.DUPEIP_COMMAND.set("");
 			DupeIp empty = DupeIp.start(NAME);
 			check(empty.isDone() && empty.isEmptyCommand(), "Пустая команда ждёт ответ");
@@ -285,9 +303,21 @@ public final class GameTest implements FabricClientGameTest {
 		this.closePunish();
 	}
 
-	/** Ответ занимает 6 строк: 3 от ошибки сервера и 3 от tellraw. */
+	/** Ответ в том виде, как его пишет сервер, с посторонней строкой в конце. */
+	private void dupeAnswer(TestSingleplayerContext world, int count, String names) {
+		say(world, "'Scanning " + NAME + ".'");
+		say(world, "['[',{text:'Online',color:'gold'},'] [',{text:'Offline',color:'gray'},'] [',{text:'Banned',color:'red'},'] [',{text:'IPBanned',color:'yellow'},'] ',{text:'(" + count + ")',color:'gray'}]");
+		say(world, "['Анти-Чит » zarabotok39 не прошёл проверку Hitboxes (x1) , type=armor_stand']");
+		say(world, "[''," + names + "]");
+	}
+
+	private static void say(TestSingleplayerContext world, String text) {
+		world.getServer().runCommand("tellraw @a " + text.replace("text:", "\"text\":").replace("color:", "\"color\":").replace('\'', '"'));
+	}
+
+	/** Ответ занимает 5 строк. */
 	private float dupeHeight() {
-		return 6 * 19 + 16;
+		return 5 * 19 + 16;
 	}
 
 	private void closePunish() {

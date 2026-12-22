@@ -34,7 +34,7 @@ public final class ChatHooks {
 			String text = message.getString();
 			VanishTracker.onMessage(text);
 			if (!overlay) {
-				DupeIp.onMessage(text);
+				DupeIp.onMessage(message);
 				onSpec(text, null, null);
 			}
 		});

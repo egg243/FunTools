@@ -1,5 +1,6 @@
 package dev.funstaff.tools.gui;
 
+import dev.funstaff.tools.chat.ColoredLine;
 import dev.funstaff.tools.chat.DupeIp;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.config.Setting.Reason;
@@ -40,7 +41,7 @@ public final class PunishScreen extends UiScreen {
 	private boolean dupeOpen;
 	/** Проверка этого игрока. Появляется при первом открытии вкладки. */
 	private @Nullable DupeIp dupe;
-	private final List<String> dupeRows = new ArrayList<>();
+	private final List<ColoredLine> dupeRows = new ArrayList<>();
 	private int dupeLines;
 
 	public PunishScreen(String player, PunishType type) {
@@ -218,18 +219,31 @@ public final class PunishScreen extends UiScreen {
 
 	/** Переносит по словам строки ответа, пришедшие с прошлого кадра. */
 	private void wrapDupe() {
-		List<String> lines = this.dupe.lines();
+		List<ColoredLine> lines = this.dupe.lines();
 		for (; this.dupeLines < lines.size(); this.dupeLines++) {
-			String line = lines.get(this.dupeLines);
-			while (!line.isEmpty()) {
+			ColoredLine line = lines.get(this.dupeLines);
+			while (!line.text().isEmpty()) {
+				String text = line.text();
 				int end = 1;
-				while (end < line.length() && this.r.width(Renderer2D.MEDIUM, line.substring(0, end + 1), LINE_SIZE) <= W - 56) {
+				while (end < text.length() && this.r.width(Renderer2D.MEDIUM, text.substring(0, end + 1), LINE_SIZE) <= W - 56) {
 					end++;
 				}
-				int space = end < line.length() ? line.lastIndexOf(' ', end) : -1;
+				int space = end < text.length() ? text.lastIndexOf(' ', end) : -1;
 				end = space > 0 ? space : end;
-				this.dupeRows.add(line.substring(0, end));
-				line = line.substring(end).strip();
+				this.dupeRows.add(line.part(0, end));
+				line = line.part(end, text.length());
+			}
+		}
+	}
+
+	/** Рисует строку в цветах сервера. */
+	private void drawColored(ColoredLine line, float x, float y) {
+		int[] colors = line.colors();
+		int from = 0;
+		for (int i = 1; i <= colors.length; i++) {
+			if (i == colors.length || colors[i] != colors[from]) {
+				x += this.r.text(Renderer2D.MEDIUM, line.text().substring(from, i), x, y, LINE_SIZE, colors[from] == 0 ? Theme.TEXT : colors[from]);
+				from = i;
 			}
 		}
 	}
@@ -238,7 +252,7 @@ public final class PunishScreen extends UiScreen {
 		boolean done = this.dupe.isDone();
 		this.r.rect(x + 16, top, W - 32, height, 7, Theme.CARD);
 		if (this.dupeRows.isEmpty()) {
-			String text = this.dupe.isEmptyCommand() ? "Команда в настройках DupeIP пустая" : done ? "Сервер ничего не ответил" : "Жду ответ сервера…";
+			String text = this.dupe.isEmptyCommand() ? "Команда в настройках DupeIP пустая" : done ? "Ответа DupeIP нет, посмотри чат" : "Жду ответ сервера…";
 			this.r.text(Renderer2D.MEDIUM, text, x + 28, top + 8 + LINE / 2, LINE_SIZE, Theme.MUTED);
 		}
 		this.updateScroll(Math.max(0, this.dupeRows.size() * LINE + 16 - dupeHeight(this.dupeRows.size())));
@@ -247,7 +261,7 @@ public final class PunishScreen extends UiScreen {
 			float ry = top + 8 + i * LINE - this.scroll;
 			if (ry + LINE > top && ry < top + height) {
 				this.pushRow(i);
-				this.r.text(Renderer2D.MEDIUM, this.dupeRows.get(i), x + 28, ry + LINE / 2, LINE_SIZE, Theme.TEXT);
+				this.drawColored(this.dupeRows.get(i), x + 28, ry + LINE / 2);
 				this.r.pop();
 			}
 		}
