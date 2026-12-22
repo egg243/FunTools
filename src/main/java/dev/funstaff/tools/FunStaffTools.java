@@ -2,12 +2,14 @@ package dev.funstaff.tools;
 
 import dev.funstaff.tools.chat.ChatHooks;
 import dev.funstaff.tools.chat.CommandQueue;
+import dev.funstaff.tools.chat.DupeIp;
 import dev.funstaff.tools.chat.PlayerNames;
 import dev.funstaff.tools.chat.VanishTracker;
 import dev.funstaff.tools.config.ConfigStore;
 import dev.funstaff.tools.detect.DetectorService;
 import dev.funstaff.tools.hud.HudManager;
 import dev.funstaff.tools.hud.Notifications;
+import dev.funstaff.tools.punish.BanCooldown;
 import dev.funstaff.tools.punish.ReportWriter;
 import dev.funstaff.tools.render.UiPipeline;
 import java.nio.file.Path;
@@ -37,6 +39,7 @@ public final class FunStaffTools implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			ConfigStore.tick();
 			CommandQueue.tick(minecraft);
+			BanCooldown.tick(minecraft);
 			PlayerNames.tick(minecraft);
 			DetectorService.INSTANCE.tick(minecraft);
 		});
@@ -53,6 +56,7 @@ public final class FunStaffTools implements ClientModInitializer {
 
 	private void reset() {
 		CommandQueue.clear();
+		DupeIp.clear();
 		PlayerNames.clear();
 		VanishTracker.reset();
 		Notifications.clear();

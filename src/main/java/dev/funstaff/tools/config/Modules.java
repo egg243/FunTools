@@ -68,6 +68,14 @@ public final class Modules {
 	).replaces(new Reason("Спам", "30m"), new Reason("Оскорбления", "1h"), new Reason("Реклама", "1d"), new Reason("Капс", "15m"));
 	public static final Module MUTE = new Module("mute", "Мут из чата", "Нажми на ник в открытом чате и выбери причину", Icon.MUTE, Category.PUNISH, true, true, MUTE_BUTTON, MUTE_COMMAND, MUTE_IP_COMMAND, MUTE_REASONS);
 
+	public static final Text DUPEIP_COMMAND = new Text("dupeip_command", "Команда", "/dupeip {player}", 200);
+	public static final Num DUPEIP_WAIT = new Num("dupeip_wait", "Собирать ответ сервера", 3, 1, 15, 1, "с");
+	public static final Module DUPEIP = new Module("dupeip", "DupeIP", "Вкладка в меню наказаний: аккаунты с того же IP", Icon.SEARCH, Category.PUNISH, true, true, DUPEIP_COMMAND, DUPEIP_WAIT);
+
+	public static final Num BAN_COOLDOWN = new Num("ban_cooldown", "КД на бан", 190, 5, 600, 5, "с");
+	public static final Bool BAN_TIMER_SOUND = new Bool("ban_timer_sound", "Звук, когда КД вышло", true);
+	public static final Module BAN_TIMER = new Module("ban_timer", "Таймер бана", "Отсчёт КД в HUD и уведомление, когда снова можно банить", Icon.CLOCK, Category.PUNISH, true, true, BAN_COOLDOWN, BAN_TIMER_SOUND, editor());
+
 	public static final Text REPORT_TEMPLATE = new Text("report_template", "Шаблон, \\n переносит строку", "Ник: {player}\\nПричина: {reason}\\nДата: {date}", 300);
 	public static final Text REPORT_BAN_WORDS = new Text("report_ban_words", "Команды бана", "ban, tempban, banip, ban-ip, ipban", 200);
 	public static final Text REPORT_MUTE_WORDS = new Text("report_mute_words", "Команды мута", "mute, tempmute, ipmute, muteip, mute-ip", 200).replaces("mute, tempmute, ipmute");
@@ -132,7 +140,7 @@ public final class Modules {
 	public static final Module INTERFACE = new Module("interface", "Интерфейс", "Бинд меню, масштаб, размытие и анимации", Icon.SLIDERS, Category.DESIGN, false, true, MENU_KEY, MENU_SCALE, HUD_SCALE, BLUR, ANIMATIONS);
 
 	public static final List<Module> ALL = List.of(
-		KILLAURA, AIMASSIST, TRIGGERBOT, ALERTS, BAN, MUTE, REPORT, SPEC, TELEPORT, AUTOVANISH, COMMANDS,
+		KILLAURA, AIMASSIST, TRIGGERBOT, ALERTS, BAN, MUTE, DUPEIP, BAN_TIMER, REPORT, SPEC, TELEPORT, AUTOVANISH, COMMANDS,
 		WATERMARK, VANISH_HUD, SUSPECTS, KEYBINDS, NOTIFICATIONS, COLORS, INTERFACE
 	);
 

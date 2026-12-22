@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 public final class HudManager {
 	public static final float MARGIN = 8;
 	private static final float SNAP = 6;
-	public static final List<HudElement> ELEMENTS = List.of(new WatermarkElement(), new VanishElement(), new SuspectsElement(), new KeybindsElement(), Notifications.ELEMENT);
+	public static final List<HudElement> ELEMENTS = List.of(new WatermarkElement(), new VanishElement(), new BanTimerElement(), new SuspectsElement(), new KeybindsElement(), Notifications.ELEMENT);
 	private static long lastFrame;
 
 	private HudManager() {

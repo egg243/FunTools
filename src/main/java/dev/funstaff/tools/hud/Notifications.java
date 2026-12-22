@@ -53,7 +53,11 @@ public final class Notifications {
 	}
 
 	public static void info(Icon icon, String title, String text) {
-		add(new Note(icon, null, title, text, Game.millis()), false);
+		info(icon, title, text, false);
+	}
+
+	public static void info(Icon icon, String title, String text, boolean sound) {
+		add(new Note(icon, null, title, text, Game.millis()), sound);
 	}
 
 	/** Клик по такому уведомлению телепортирует к игроку. */

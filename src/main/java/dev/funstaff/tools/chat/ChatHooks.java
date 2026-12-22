@@ -34,14 +34,17 @@ public final class ChatHooks {
 			String text = message.getString();
 			VanishTracker.onMessage(text);
 			if (!overlay) {
+				DupeIp.onMessage(text);
 				onSpec(text, null, null);
 			}
 		});
 		ClientSendMessageEvents.COMMAND.register(command -> {
 			VanishTracker.onCommand(command);
+			DupeIp.onCommand(command);
 			Punishments.onCommandSent(command);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(VanishTracker::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> DupeIp.tick());
 		ChatMouse.register(ChatHooks::onChatClick, (x, y, button) -> {
 			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				HudDrag.release(x, y);

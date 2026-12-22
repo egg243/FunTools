@@ -50,6 +50,9 @@ public final class Punishments {
 		if (entry == null) {
 			entry = parse(command, Modules.REPORT_BAN_WORDS.words(), Modules.REPORT_MUTE_WORDS.words());
 		}
+		if (entry != null && entry.type == PunishType.BAN) {
+			BanCooldown.onBan();
+		}
 		if (entry != null && Modules.REPORT.isEnabled()) {
 			ReportWriter.write(entry);
 		}

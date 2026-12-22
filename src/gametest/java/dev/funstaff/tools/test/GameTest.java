@@ -6,6 +6,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.FunStaffTools;
 import dev.funstaff.tools.chat.ChatNotice;
+import dev.funstaff.tools.chat.DupeIp;
 import dev.funstaff.tools.chat.VanishTracker;
 import dev.funstaff.tools.config.Category;
 import dev.funstaff.tools.config.ConfigStore;
@@ -19,6 +20,7 @@ import dev.funstaff.tools.gui.PunishScreen;
 import dev.funstaff.tools.hud.HudElement;
 import dev.funstaff.tools.hud.HudManager;
 import dev.funstaff.tools.hud.Notifications;
+import dev.funstaff.tools.punish.BanCooldown;
 import dev.funstaff.tools.punish.PunishType;
 import dev.funstaff.tools.punish.ReportWriter;
 import dev.funstaff.tools.render.BatchCounter;
@@ -67,7 +69,9 @@ public final class GameTest implements FabricClientGameTest {
 			context.takeScreenshot("01-hud");
 			if (LogicTest.runs("Moderation")) {
 				this.ban();
+				this.banTimer();
 				this.rules();
+				this.dupeIp(world);
 				this.mute(world);
 				this.spec(world);
 				this.vanish(world);
@@ -135,6 +139,40 @@ public final class GameTest implements FabricClientGameTest {
 		this.lookAt(0, 0);
 	}
 
+	/** Таймер уже запущен баном из меню. */
+	private void banTimer() {
+		int first = this.context.computeOnClient(minecraft -> BanCooldown.seconds());
+		check(first > 150 && first <= 190, "Таймер бана не запустился: " + first);
+		this.context.takeScreenshot("02-ban-timer");
+		this.context.waitTicks(30);
+		this.command("ban " + NAME + " ещё раз");
+		int second = this.context.computeOnClient(minecraft -> BanCooldown.seconds());
+		check(second < first, "Бан во время КД перезапустил таймер: " + first + " " + second);
+
+		this.context.runOnClient(minecraft -> Modules.BAN_COOLDOWN.set(5));
+		this.context.waitFor(minecraft -> BanCooldown.seconds() == 0, 400);
+		this.context.waitTicks(12);
+		this.context.takeScreenshot("02-ban-ready");
+		// Мут таймер не трогает, а бан по IP из чата запускает
+		this.command("mute " + NAME + " 1h спам");
+		check(this.context.computeOnClient(minecraft -> BanCooldown.seconds()) == 0, "Мут запустил таймер бана");
+		this.command("banip " + NAME + " 3.6");
+		check(this.context.computeOnClient(minecraft -> BanCooldown.seconds()) > 0, "Бан из чата не запустил таймер");
+		this.context.runOnClient(minecraft -> Modules.BAN_TIMER.setEnabled(false));
+		this.context.waitTicks(2);
+		this.command("ban " + NAME);
+		check(this.context.computeOnClient(minecraft -> BanCooldown.seconds()) == 0, "Выключенный таймер работает");
+		this.context.runOnClient(minecraft -> {
+			Modules.BAN_TIMER.setEnabled(true);
+			Modules.BAN_COOLDOWN.set(190);
+		});
+	}
+
+	private void command(String command) {
+		this.context.runOnClient(minecraft -> minecraft.player.connection.sendCommand(command));
+		this.context.waitTicks(2);
+	}
+
 	/** Правила со сроком, без срока и по IP. */
 	private void rules() {
 		this.sent.clear();
@@ -179,6 +217,82 @@ public final class GameTest implements FabricClientGameTest {
 		this.context.waitTicks(20);
 		check(this.sent.equals(List.of("banip " + NAME + " 3.6 Сделки за реальные деньги")), "Бан по IP: " + this.sent);
 		this.sent.clear();
+	}
+
+	/** Вкладка DupeIP: команда уходит один раз, ответ собирается только в отведённое время. */
+	private void dupeIp(TestSingleplayerContext world) {
+		int wait = Modules.DUPEIP_WAIT.getInt() * 20;
+		List<String> once = List.of("dupeip " + NAME);
+		float unit = Modules.MENU_SCALE.getFloat() * HEIGHT / 1080F;
+		float tabs = HEIGHT / 2F + (-(104 + 7 * 34 + 52) / 2F + 62 + 15) * unit;
+		float tabX = WIDTH / 2F + 105 * unit;
+		this.openPunish(PunishType.BAN);
+		this.click(tabX, tabs);
+		this.context.waitTicks(10);
+		check(this.sent.equals(once), "DupeIP не отправлен: " + this.sent);
+		world.getServer().runCommand("tellraw @a \"Аккаунты с IP игрока " + NAME + ":\\n§aAlt_One§r, Alt_Two, Alt_Three, Alt_Four, Alt_Five, Alt_Six, Alt_Seven, Alt_Eight\"");
+		this.context.waitTicks(15);
+		this.context.takeScreenshot("02-dupeip-wait");
+		this.context.waitTicks(wait);
+		this.context.takeScreenshot("02-dupeip");
+		// Пока окно открыто, возврат на вкладку не шлёт команду заново, а кнопка шлёт
+		float height = this.dupeHeight();
+		float top = HEIGHT / 2F - (104 + height + 52) / 2 * unit;
+		this.click(WIDTH / 2F - 105 * unit, top + 77 * unit);
+		this.context.waitTicks(20);
+		this.click(tabX, tabs);
+		this.context.waitTicks(20);
+		check(this.sent.equals(once), "Возврат на вкладку повторил команду: " + this.sent);
+		this.click(WIDTH / 2F, top + (104 + height + 12 + 13) * unit);
+		this.context.waitTicks(10);
+		check(this.sent.size() == 2, "«Проверить снова» не сработало: " + this.sent);
+		for (int i = 1; i <= 20; i++) {
+			world.getServer().runCommand("tellraw @a \"Alt_" + i + "\"");
+		}
+		this.context.waitTicks(20);
+		this.context.runOnClient(minecraft -> Game.screen(minecraft).mouseScrolled(0, 0, 0, -30));
+		this.context.waitTicks(20);
+		this.context.takeScreenshot("02-dupeip-long");
+		this.closePunish();
+		this.context.waitTicks(wait);
+
+		DupeIp check = this.context.computeOnClient(minecraft -> DupeIp.start(NAME));
+		world.getServer().runCommand("tellraw @a \"рано\"");
+		this.context.runOnClient(minecraft -> check(!check.isDone(), "Проверка закончилась сразу"));
+		this.context.waitTicks(10);
+		world.getServer().runCommand("tellraw @a \"Первый\\n\\n§cВторой\"");
+		this.context.waitTicks(wait + 5);
+		world.getServer().runCommand("tellraw @a \"поздно\"");
+		this.context.waitTicks(5);
+		this.context.runOnClient(minecraft -> {
+			check(check.isDone(), "Проверка не закончилась");
+			check(check.lines().containsAll(List.of("Первый", "Второй")) && !check.lines().contains("поздно") && !check.lines().contains(""), "Неверный ответ: " + check.lines());
+			Modules.DUPEIP_COMMAND.set("");
+			DupeIp empty = DupeIp.start(NAME);
+			check(empty.isDone() && empty.isEmptyCommand(), "Пустая команда ждёт ответ");
+			Modules.DUPEIP_COMMAND.set("/dupeip {player}");
+			Modules.DUPEIP.setEnabled(false);
+		});
+
+		// Выключенный модуль убирает вкладку: на её месте «Мут»
+		this.sent.clear();
+		this.openPunish(PunishType.BAN);
+		this.click(tabX, tabs);
+		this.context.waitTicks(20);
+		this.context.takeScreenshot("02-dupeip-off");
+		check(this.sent.isEmpty(), "Выключенный DupeIP отправил команду: " + this.sent);
+		this.context.runOnClient(minecraft -> Modules.DUPEIP.setEnabled(true));
+		this.closePunish();
+	}
+
+	/** Ответ занимает 6 строк: 3 от ошибки сервера и 3 от tellraw. */
+	private float dupeHeight() {
+		return 6 * 19 + 16;
+	}
+
+	private void closePunish() {
+		this.input.pressKey(InputConstants.KEY_ESCAPE);
+		this.context.waitTicks(10);
 	}
 
 	private void openPunish(PunishType type) {
