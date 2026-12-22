@@ -25,7 +25,7 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 
 /**
- * Собирает атлас SDF: два начертания Inter и иконки мода.
+ * Собирает атлас SDF: два начертания Inter и иконки мода, под ними цветной логотип из аватарки.
  * Запуск из корня проекта: java tools/AtlasGenerator.java /usr/share/fonts/inter/Inter.ttc
  */
 public class AtlasGenerator {
@@ -34,6 +34,9 @@ public class AtlasGenerator {
 	static final int SUPER = 8;
 	static final int ICON = 48;
 	static final int WIDTH = 1024;
+	/** Квадрат вокруг букв FG на аватарке: x, y, сторона. */
+	static final int[] LOGO_CROP = {80, 56, 352};
+	static final int[] LOGO_SIZES = {16, 32, 64, 128};
 
 	static final String CHARS = range(' ', '~') + range('А', 'я') + "ЁёІіЇїЄєҐґ«»—–…•№→←×°·©₽“”„’";
 
@@ -85,8 +88,9 @@ public class AtlasGenerator {
 			x += t.w + 1;
 			row = Math.max(row, t.h);
 		}
-		int height = (y + row + 3) / 4 * 4;
-		BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_BYTE_GRAY);
+		int logoTop = y + row + 1;
+		int height = (logoTop + LOGO_SIZES[LOGO_SIZES.length - 1] + 3) / 4 * 4;
+		BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
 		StringBuilder meta = new StringBuilder();
 		meta.append("m ").append(WIDTH).append(' ').append(height).append(' ').append(EM).append(' ').append(SPREAD).append(' ')
 			.append(ICON).append(' ').append(ascent).append('\n');
@@ -94,17 +98,45 @@ public class AtlasGenerator {
 			int[] p = places.getOrDefault(t, new int[]{0, 0});
 			for (int j = 0; j < t.h; j++) {
 				for (int i = 0; i < t.w; i++) {
-					image.getRaster().setSample(p[0] + i, p[1] + j, 0, t.sdf[j * t.w + i] & 255);
+					image.setRGB(p[0] + i, p[1] + j, (t.sdf[j * t.w + i] & 255) * 0x010101);
 				}
 			}
 			meta.append(t.key).append(' ').append(p[0]).append(' ').append(p[1]).append(' ').append(t.w).append(' ').append(t.h).append(' ')
 				.append(t.left).append(' ').append(t.top).append(' ').append(t.advance).append('\n');
 		}
 		Path dir = Path.of("src/main/resources/assets/funstafftools/atlas");
+		BufferedImage avatar = ImageIO.read(dir.resolveSibling("icon.png").toFile());
+		int logoX = 0;
+		for (int size : LOGO_SIZES) {
+			drawLogo(avatar, image, logoX, logoTop, size);
+			meta.append("l ").append(size).append(' ').append(logoX).append(' ').append(logoTop).append('\n');
+			logoX += size + 1;
+		}
 		Files.createDirectories(dir);
 		ImageIO.write(image, "png", dir.resolve("atlas.png").toFile());
 		Files.writeString(dir.resolve("atlas.txt"), meta);
 		System.out.println(tiles.size() + " элементов, " + WIDTH + "x" + height);
+	}
+
+	/** Уменьшает вырезанный квадрат усреднением по площади. */
+	static void drawLogo(BufferedImage from, BufferedImage to, int left, int top, int size) {
+		double step = (double) LOGO_CROP[2] / size;
+		for (int j = 0; j < size; j++) {
+			for (int i = 0; i < size; i++) {
+				double x0 = LOGO_CROP[0] + i * step, y0 = LOGO_CROP[1] + j * step;
+				double[] sum = new double[3];
+				for (int y = (int) y0; y < y0 + step; y++) {
+					for (int x = (int) x0; x < x0 + step; x++) {
+						double part = (Math.min(x + 1, x0 + step) - Math.max(x, x0)) * (Math.min(y + 1, y0 + step) - Math.max(y, y0));
+						int rgb = from.getRGB(x, y);
+						for (int c = 0; c < 3; c++) sum[c] += part * (rgb >> 16 - c * 8 & 255);
+					}
+				}
+				int rgb = 0;
+				for (int c = 0; c < 3; c++) rgb = rgb << 8 | (int) Math.round(sum[c] / (step * step));
+				to.setRGB(left + i, top + j, rgb);
+			}
+		}
 	}
 
 	static Tile tile(String key, Shape shape, float advance) {
@@ -243,7 +275,6 @@ public class AtlasGenerator {
 	static Map<String, Shape> icons() {
 		Map<String, Shape> m = new LinkedHashMap<>();
 		String shield = "M 12 2.5 L 20 5.5 L 20 11.5 C 20 16.5 16.8 20 12 21.8 C 7.2 20 4 16.5 4 11.5 L 4 5.5 Z";
-		m.put("logo", cut(new Area(path(shield)), path("M 8.2 7 L 16 7 L 16 9.6 L 11 9.6 L 11 11.4 L 15 11.4 L 15 14 L 11 14 L 11 17.6 L 8.2 17.6 Z")));
 		m.put("shield", join(line(shield), line("M 8.5 12 L 11 14.5 L 15.5 9.5")));
 		m.put("gavel", join(path("M 15.2 7.6 L 10.9 3.3 L 3.8 10.4 L 8.1 14.7 Z"), line("M 15.2 7.6 L 10.9 3.3 L 3.8 10.4 L 8.1 14.7 Z"), line("M 11.6 11.1 L 20 19.5"), line("M 3 21 L 12 21")));
 		m.put("chat", join(line("M 5 4 L 19 4 Q 21 4 21 6 L 21 15 Q 21 17 19 17 L 11 17 L 6 21 L 6 17 L 5 17 Q 3 17 3 15 L 3 6 Q 3 4 5 4 Z"), line("M 8 9 L 16 9"), line("M 8 12.5 L 13 12.5")));

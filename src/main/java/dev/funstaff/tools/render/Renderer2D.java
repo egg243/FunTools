@@ -1,7 +1,9 @@
 package dev.funstaff.tools.render;
 
+import dev.funstaff.tools.game.Game;
 import java.util.ArrayDeque;
 import java.util.Objects;
+import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -275,6 +277,13 @@ public final class Renderer2D {
 
 	private void sprite(Atlas.Glyph g, float x, float y, float k, int color) {
 		this.quad(x, y, x + g.w() * k, y + g.h() * k, g.u0(), g.v0(), g.u1(), g.v1(), 0, 0, 0, 0, SDF, 0, 0, 0, 0, color);
+	}
+
+	/** Картинка с аватарки мода. x, y задают центр. */
+	public void logo(float x, float y, float size, float radius) {
+		Atlas.Logo logo = this.atlas().logo(size * this.scale * this.zoom * Game.guiScale(Minecraft.getInstance()));
+		float half = size / 2;
+		this.quad(x - half, y - half, x + half, y + half, logo.u0(), logo.v0(), logo.u1(), logo.v1(), -half, -half, half, half, IMAGE, radius, 0, half, half, 0xFFFFFFFF);
 	}
 
 	// ---- Голова игрока ----

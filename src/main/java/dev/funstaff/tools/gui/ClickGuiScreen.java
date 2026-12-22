@@ -100,7 +100,7 @@ public final class ClickGuiScreen extends UiScreen {
 	// ---- Боковая панель ----
 
 	private void drawSidebar() {
-		this.r.icon(Icon.LOGO, this.x + 34, this.y + 31, 26, Theme.accent());
+		this.r.logo(this.x + 33, this.y + 31, 28, 7);
 		this.r.text(Renderer2D.SEMIBOLD, "FunStaff", this.x + 54, this.y + 31, 15, Theme.TEXT);
 		this.r.rect(this.x + 16, this.y + TOP - 6, SIDE - 32, 1, 0, Theme.LINE);
 		boolean plain = this.search.isEmpty() && !this.favorites;

@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 final class WatermarkElement extends HudElement {
 	private static final long REFRESH = 500;
 	private static final float ICON = 13;
+	private static final float LOGO = 17;
 	private static final float GAP = 10;
 	private static final float PAD = 10;
 	private static final Icon[] ICONS = {Icon.GAUGE, Icon.SIGNAL, Icon.CLOCK};
@@ -78,7 +79,7 @@ final class WatermarkElement extends HudElement {
 
 	@Override
 	public float width(Renderer2D r, boolean preview) {
-		float width = PAD * 2 + ICON + 6 + this.name;
+		float width = PAD * 2 + LOGO + 6 + this.name;
 		for (int i = 0; i < this.parts.length; i++) {
 			width += this.partWidth(i);
 		}
@@ -91,8 +92,8 @@ final class WatermarkElement extends HudElement {
 		pill(r, x, y, width, HEIGHT);
 		float middle = y + HEIGHT / 2;
 		float pen = x + PAD;
-		r.icon(Icon.LOGO, pen + ICON / 2, middle, ICON + 2, Theme.accent());
-		pen += ICON + 6;
+		r.logo(pen + LOGO / 2, middle, LOGO, 4);
+		pen += LOGO + 6;
 		r.pushClip(x, y, width, HEIGHT);
 		r.text(Renderer2D.SEMIBOLD, Modules.MARK_NAME.get(), pen, middle, SIZE, Theme.TEXT);
 		pen += this.name;

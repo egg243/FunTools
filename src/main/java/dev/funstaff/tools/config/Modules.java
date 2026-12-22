@@ -98,38 +98,38 @@ public final class Modules {
 	public static final Bool MARK_FPS = new Bool("mark_fps", "FPS", true);
 	public static final Bool MARK_PING = new Bool("mark_ping", "Пинг", true);
 	public static final Bool MARK_TIME = new Bool("mark_time", "Время", true);
-	public static final Module WATERMARK = new Module("watermark", "Watermark", "Название мода, FPS, пинг и время", Icon.GAUGE, Category.HUD, true, true, MARK_NAME, MARK_FPS, MARK_PING, MARK_TIME, editor());
+	public static final Module WATERMARK = new Module("watermark", "Watermark", "Название мода, FPS, пинг и время", Icon.GAUGE, Category.DESIGN, true, true, MARK_NAME, MARK_FPS, MARK_PING, MARK_TIME, editor());
 
 	public static final Bool VANISH_ONLY_ON = new Bool("vanish_only_on", "Показывать только в ванише", false);
 	public static final Text VANISH_ALIASES = new Text("vanish_aliases", "Команды ваниша", "vanish, v", 200);
 	public static final Text VANISH_TOPIC = new Text("vanish_topic", "Сообщение сервера содержит", "vanish, ваниш, невидим", 200);
 	public static final Text VANISH_ON = new Text("vanish_on", "Слова включения", "включ, enabled, now vanished", 200);
 	public static final Text VANISH_OFF = new Text("vanish_off", "Слова выключения", "выключ, отключ, disabled, no longer", 200);
-	public static final Module VANISH_HUD = new Module("vanish_hud", "Индикатор Vanish", "Показывает, включён ли ваниш", Icon.EYE_OFF, Category.HUD, true, true, VANISH_ONLY_ON, VANISH_ALIASES, VANISH_TOPIC, VANISH_ON, VANISH_OFF, editor());
+	public static final Module VANISH_HUD = new Module("vanish_hud", "Индикатор Vanish", "Показывает, включён ли ваниш", Icon.EYE_OFF, Category.DESIGN, true, true, VANISH_ONLY_ON, VANISH_ALIASES, VANISH_TOPIC, VANISH_ON, VANISH_OFF, editor());
 
 	public static final Num SUSPECT_ROWS = new Num("suspect_rows", "Строк в списке", 5, 1, 10, 1, "");
 	public static final Num SUSPECT_LEVEL = new Num("suspect_level", "Показывать от", 25, 5, 100, 5, "%");
-	public static final Module SUSPECTS = new Module("suspects", "Подозреваемые", "Игроки с наибольшим подозрением", Icon.TARGET, Category.HUD, true, true, SUSPECT_ROWS, SUSPECT_LEVEL, editor());
+	public static final Module SUSPECTS = new Module("suspects", "Подозреваемые", "Игроки с наибольшим подозрением", Icon.TARGET, Category.DESIGN, true, true, SUSPECT_ROWS, SUSPECT_LEVEL, editor());
 
-	public static final Module KEYBINDS = new Module("keybinds", "Бинды", "Список действующих биндов мода", Icon.KEYBOARD, Category.HUD, true, true, editor());
+	public static final Module KEYBINDS = new Module("keybinds", "Бинды", "Список действующих биндов мода", Icon.KEYBOARD, Category.DESIGN, true, true, editor());
 
 	public static final Num NOTIFY_TIME = new Num("notify_time", "Время окна и бинда", 12, 3, 60, 1, "с");
 	public static final Num NOTIFY_LIMIT = new Num("notify_limit", "Одновременно на экране", 4, 1, 8, 1, "");
 	public static final Bool NOTIFY_WINDOW = new Bool("notify_window", "Показывать ещё и окно на экране", false);
-	public static final Module NOTIFICATIONS = new Module("notifications", "Вид уведомлений", "Окно на экране вдобавок к строке в чате", Icon.BELL, Category.HUD, false, true, NOTIFY_WINDOW, NOTIFY_TIME, NOTIFY_LIMIT, editor());
+	public static final Module NOTIFICATIONS = new Module("notifications", "Вид уведомлений", "Окно на экране вдобавок к строке в чате", Icon.BELL, Category.DESIGN, false, true, NOTIFY_WINDOW, NOTIFY_TIME, NOTIFY_LIMIT, editor());
 
 	// Тема
 	public static final Color ACCENT = new Color("accent", "Цвет акцента", 0xF0705A);
 	public static final Num OPACITY = new Num("opacity", "Плотность фона меню", 90, 40, 100, 1, "%");
 	public static final Num HUD_OPACITY = new Num("hud_opacity", "Плотность фона HUD", 85, 20, 100, 1, "%");
-	public static final Module COLORS = new Module("colors", "Цвета", "Акцент и прозрачность", Icon.PALETTE, Category.THEME, false, true, ACCENT, OPACITY, HUD_OPACITY);
+	public static final Module COLORS = new Module("colors", "Цвета", "Акцент и прозрачность", Icon.PALETTE, Category.DESIGN, false, true, ACCENT, OPACITY, HUD_OPACITY);
 
 	public static final Key MENU_KEY = new Key("menu_key", "Открыть меню", Desktop.KEYBOARD, InputConstants.KEY_RSHIFT, false);
 	public static final Num MENU_SCALE = new Num("menu_scale", "Масштаб меню", 1.25, 0.75, 2.5, 0.05, "×");
 	public static final Num HUD_SCALE = new Num("hud_scale", "Масштаб HUD", 1.15, 0.75, 2.5, 0.05, "×");
 	public static final Bool BLUR = new Bool("blur", "Размытие за меню", true);
 	public static final Bool ANIMATIONS = new Bool("animations", "Анимации", true);
-	public static final Module INTERFACE = new Module("interface", "Интерфейс", "Бинд меню, масштаб, размытие и анимации", Icon.SLIDERS, Category.THEME, false, true, MENU_KEY, MENU_SCALE, HUD_SCALE, BLUR, ANIMATIONS);
+	public static final Module INTERFACE = new Module("interface", "Интерфейс", "Бинд меню, масштаб, размытие и анимации", Icon.SLIDERS, Category.DESIGN, false, true, MENU_KEY, MENU_SCALE, HUD_SCALE, BLUR, ANIMATIONS);
 
 	public static final List<Module> ALL = List.of(
 		KILLAURA, AIMASSIST, TRIGGERBOT, ALERTS, BAN, MUTE, REPORT, SPEC, TELEPORT, AUTOVANISH, COMMANDS,

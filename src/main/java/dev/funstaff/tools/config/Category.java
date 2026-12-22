@@ -7,8 +7,7 @@ public enum Category {
 	PUNISH("Модерация", "Наказания", Icon.GAVEL),
 	CHAT("Сервер", "Чат", Icon.CHAT),
 	SERVER("Сервер", "Подключение", Icon.SERVER),
-	HUD("Интерфейс", "HUD", Icon.LAYOUT),
-	THEME("Интерфейс", "Тема", Icon.PALETTE);
+	DESIGN("Интерфейс", "Оформление", Icon.PALETTE);
 
 	public final String group;
 	public final String title;
