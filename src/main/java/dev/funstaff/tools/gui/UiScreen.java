@@ -3,6 +3,7 @@ package dev.funstaff.tools.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.funstaff.tools.config.Modules;
 import dev.funstaff.tools.config.Setting;
+import dev.funstaff.tools.game.Desktop;
 import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.game.GameScreen;
 import dev.funstaff.tools.game.KeyPress;
@@ -47,6 +48,7 @@ abstract class UiScreen extends GameScreen {
 	protected @Nullable TextInput focus;
 	protected Setting.@Nullable Key capture;
 	private @Nullable Runnable drag;
+	private boolean typing;
 
 	protected interface Click {
 		void run(int button);
@@ -89,6 +91,10 @@ abstract class UiScreen extends GameScreen {
 		if (this.closing && this.opened == 0) {
 			// Экран нельзя сменить посреди сборки кадра
 			this.minecraft.schedule(this::finishClosing);
+		}
+		if (this.typing != (this.focus != null)) {
+			this.typing = this.focus != null;
+			Desktop.setTyping(this, this.typing);
 		}
 		if (this.drag != null) {
 			this.drag.run();

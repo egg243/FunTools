@@ -24,6 +24,12 @@ import org.jspecify.annotations.Nullable;
 public final class DetectorService {
 	public static final DetectorService INSTANCE = new DetectorService();
 	private static final double TARGET_RANGE = 6.5;
+	/** Угол удара мимо цели, допустимый разброс прицела и число мгновенных ударов подряд. */
+	private static final Limits LIMITS = new Limits(40, 1.7F, 7);
+	/** Подозрение в процентах, с которого приходит уведомление. */
+	private static final float ALERT_LEVEL = 60;
+	/** Пауза между уведомлениями об одном чите игрока, в тиках. */
+	private static final long ALERT_COOLDOWN = 15 * 20;
 	private static final Comparator<Suspect> BY_LEVEL = Comparator.comparingDouble((Suspect s) -> s.level).reversed();
 
 	/** Строка списка подозреваемых. */
@@ -113,7 +119,6 @@ public final class DetectorService {
 			this.level = minecraft.level;
 		}
 		this.tick++;
-		Limits limits = new Limits(Modules.KILLAURA_ANGLE.getFloat(), Modules.AIM_DEVIATION.getFloat(), Modules.TRIGGER_HITS.getInt());
 		List<Suspect> found = new ArrayList<>();
 		Iterator<Track> iterator = this.tracks.values().iterator();
 		while (iterator.hasNext()) {
@@ -124,7 +129,7 @@ public final class DetectorService {
 			}
 			Vec3 feet = position(track.player);
 			int count = track.analyzer.inCombat(this.tick) ? this.collectTargets(minecraft.level, track.player, feet) : 0;
-			track.analyzer.sample(this.tick, track.yaw, track.pitch, feet.x, feet.y + track.player.getEyeHeight(), feet.z, this.targets, count, limits);
+			track.analyzer.sample(this.tick, track.yaw, track.pitch, feet.x, feet.y + track.player.getEyeHeight(), feet.z, this.targets, count, LIMITS);
 			this.report(track, found);
 		}
 		found.sort(BY_LEVEL);
@@ -155,15 +160,12 @@ public final class DetectorService {
 		Cheat worst = null;
 		float worstLevel = 0;
 		for (Cheat cheat : Cheat.values()) {
-			if (!cheat.module().isEnabled()) {
-				continue;
-			}
-			float value = Math.min(100, track.analyzer.level(cheat) * cheat.sensitivity().getFloat() / 100);
+			float value = Math.min(100, track.analyzer.level(cheat));
 			if (value > worstLevel) {
 				worst = cheat;
 				worstLevel = value;
 			}
-			if (value >= Modules.ALERT_LEVEL.getFloat()) {
+			if (value >= ALERT_LEVEL) {
 				this.alert(track, cheat, Math.round(value));
 			}
 		}
@@ -174,11 +176,11 @@ public final class DetectorService {
 
 	private void alert(Track track, Cheat cheat, int value) {
 		long last = track.lastAlert[cheat.ordinal()];
-		if (!Modules.ALERTS.isEnabled() || last != 0 && this.tick - last < Modules.ALERT_COOLDOWN.getInt() * 20L) {
+		if (last != 0 && this.tick - last < ALERT_COOLDOWN) {
 			return;
 		}
 		track.lastAlert[cheat.ordinal()] = this.tick;
 		String name = Game.name(track.player.getGameProfile());
-		Notifications.player(cheat.icon, name, name + ": " + cheat.title + " " + value + "%", "Клик: телепорт и проверка", Modules.ALERT_SOUND.get());
+		Notifications.player(cheat.icon, name, name + ": " + cheat.title + " " + value + "%", "Клик: телепорт и проверка", true);
 	}
 }

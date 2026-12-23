@@ -1,12 +1,14 @@
 package dev.funstaff.tools.game;
 
+import dev.funstaff.tools.render.Canvas;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Мышь при открытом чате. */
+/** Мышь при открытом чате и рисование вместе с ним. */
 public final class ChatMouse {
 	public interface Press {
 		/** true: клик обработан, чату его передавать не нужно. */
@@ -20,9 +22,10 @@ public final class ChatMouse {
 	private ChatMouse() {
 	}
 
-	public static void register(Press press, Release release) {
+	public static void register(Press press, Release release, Consumer<Canvas> draw) {
 		ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
 			if (screen instanceof ChatScreen) {
+				ScreenEvents.beforeRender(screen).register((current, graphics, mouseX, mouseY, delta) -> draw.accept(new Canvas(graphics)));
 				ScreenMouseEvents.allowMouseClick(screen).register((current, x, y, button) ->
 					!press.press(minecraft, x, y, button, Screen.hasShiftDown()));
 				ScreenMouseEvents.beforeMouseRelease(screen).register((current, x, y, button) -> release.release(x, y, button));

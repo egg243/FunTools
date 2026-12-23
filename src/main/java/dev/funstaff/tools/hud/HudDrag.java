@@ -17,6 +17,10 @@ public final class HudDrag {
 	private static float grabX;
 	private static float grabY;
 	private static boolean moved;
+	/** Рисуется вместе с чатом: его тащат или только что отпустили. */
+	private static @Nullable HudElement lifted;
+	/** Сколько раз слой HUD нарисовал отпущенный элемент. */
+	private static int landed;
 	private static @Nullable HudElement outlined;
 	private static float outline;
 
@@ -54,12 +58,34 @@ public final class HudDrag {
 		dragged = null;
 	}
 
+	static @Nullable HudElement lifted() {
+		return lifted;
+	}
+
+	/** Элемент сейчас едет за мышью, слой HUD его пропускает. */
+	static boolean isMoving(HudElement element) {
+		return element == dragged && element == lifted;
+	}
+
+	/** Вызывается на каждый кадр слоя HUD. */
+	static void onHudFrame(Minecraft minecraft) {
+		if (!(Game.screen(minecraft) instanceof ChatScreen)) {
+			dragged = null;
+			lifted = null;
+			outlined = null;
+			outline = 0;
+		} else if (lifted != null && lifted != dragged && ++landed > 2) {
+			// Слой мог показать отпущенный элемент не сразу, до этого его рисует чат
+			lifted = null;
+		}
+	}
+
 	static void update(Minecraft minecraft, Renderer2D r, float screenWidth, float screenHeight) {
 		if (dragged == null) {
 			return;
 		}
-		// Чат закрыли, не отпустив кнопку, или элемент пропал
-		if (!(Game.screen(minecraft) instanceof ChatScreen) || !shown(dragged)) {
+		// Элемент пропал
+		if (!shown(dragged)) {
 			dragged = null;
 			return;
 		}
@@ -67,6 +93,8 @@ public final class HudDrag {
 		float y = mouseY(minecraft);
 		moved |= Math.abs(x - pressX) > THRESHOLD || Math.abs(y - pressY) > THRESHOLD;
 		if (moved) {
+			lifted = dragged;
+			landed = 0;
 			HudManager.move(dragged, r, x - grabX, y - grabY, screenWidth, screenHeight, false);
 		}
 	}
@@ -74,7 +102,7 @@ public final class HudDrag {
 	/** Рамка вокруг элемента, который можно взять. */
 	static void outline(Minecraft minecraft, Renderer2D r, float dt, float screenWidth, float screenHeight) {
 		HudElement target = dragged;
-		if (target == null && Game.screen(minecraft) instanceof ChatScreen) {
+		if (target == null) {
 			target = at(r, mouseX(minecraft), mouseY(minecraft), screenWidth, screenHeight);
 		}
 		if (target != null && target != outlined) {

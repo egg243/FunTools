@@ -6,6 +6,7 @@ import dev.funstaff.tools.game.ChatMouse;
 import dev.funstaff.tools.game.Game;
 import dev.funstaff.tools.gui.PunishScreen;
 import dev.funstaff.tools.hud.HudDrag;
+import dev.funstaff.tools.hud.HudManager;
 import dev.funstaff.tools.hud.Notifications;
 import dev.funstaff.tools.punish.PunishType;
 import dev.funstaff.tools.punish.Punishments;
@@ -49,7 +50,7 @@ public final class ChatHooks {
 			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				HudDrag.release(x, y);
 			}
-		});
+		}, HudManager::drawInChat);
 	}
 
 	private static void onSpec(String line, @Nullable String author, @Nullable String content) {

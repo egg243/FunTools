@@ -53,7 +53,7 @@ public final class Punishments {
 		if (entry != null && entry.type == PunishType.BAN) {
 			BanCooldown.onBan();
 		}
-		if (entry != null && Modules.REPORT.isEnabled()) {
+		if (entry != null) {
 			ReportWriter.write(entry);
 		}
 	}

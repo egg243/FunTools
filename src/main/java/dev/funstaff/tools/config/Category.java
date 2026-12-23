@@ -3,10 +3,8 @@ package dev.funstaff.tools.config;
 import dev.funstaff.tools.render.Icon;
 
 public enum Category {
-	ANTICHEAT("Модерация", "Античит", Icon.SHIELD),
 	PUNISH("Модерация", "Наказания", Icon.GAVEL),
-	CHAT("Сервер", "Чат", Icon.CHAT),
-	SERVER("Сервер", "Подключение", Icon.SERVER),
+	SERVER("Модерация", "Сервер", Icon.SERVER),
 	DESIGN("Интерфейс", "Оформление", Icon.PALETTE);
 
 	public final String group;

@@ -19,24 +19,6 @@ import net.minecraft.client.Minecraft;
 
 /** Все модули и их настройки. */
 public final class Modules {
-	// Античит
-	public static final Num KILLAURA_SENS = sensitivity("killaura_sens");
-	public static final Num KILLAURA_ANGLE = new Num("killaura_angle", "Угол удара мимо цели", 40, 20, 90, 1, "°");
-	public static final Module KILLAURA = new Module("killaura", "KillAura", "Удары не глядя на цель, рывки прицела, удары по разным целям", Icon.SWORDS, Category.ANTICHEAT, true, true, KILLAURA_SENS, KILLAURA_ANGLE);
-
-	public static final Num AIM_SENS = sensitivity("aim_sens");
-	public static final Num AIM_DEVIATION = new Num("aim_deviation", "Допустимый разброс прицела", 1.7, 0.8, 4, 0.1, "°");
-	public static final Module AIMASSIST = new Module("aimassist", "AimAssist", "Слишком ровное ведение цели в бою", Icon.MAGNET, Category.ANTICHEAT, true, true, AIM_SENS, AIM_DEVIATION);
-
-	public static final Num TRIGGER_SENS = sensitivity("trigger_sens");
-	public static final Num TRIGGER_HITS = new Num("trigger_hits", "Ударов подряд для вывода", 7, 5, 15, 1, "");
-	public static final Module TRIGGERBOT = new Module("triggerbot", "TriggerBot", "Мгновенный удар, как только прицел попал на цель", Icon.BOLT, Category.ANTICHEAT, true, true, TRIGGER_SENS, TRIGGER_HITS);
-
-	public static final Num ALERT_LEVEL = new Num("alert_level", "Порог уведомления", 60, 20, 100, 5, "%");
-	public static final Num ALERT_COOLDOWN = new Num("alert_cooldown", "Пауза между уведомлениями", 15, 5, 120, 5, "с");
-	public static final Bool ALERT_SOUND = new Bool("alert_sound", "Звук", true);
-	public static final Module ALERTS = new Module("alerts", "Уведомления", "Ник, тип чита и процент подозрения. Клик телепортирует к игроку", Icon.BELL, Category.ANTICHEAT, true, true, ALERT_LEVEL, ALERT_COOLDOWN, ALERT_SOUND);
-
 	// Наказания
 	public static final Key BAN_KEY = new Key("ban_key", "Бинд", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, false);
 	public static final Num BAN_RANGE = new Num("ban_range", "Дальность наведения", 64, 4, 128, 1, "бл.");
@@ -79,21 +61,20 @@ public final class Modules {
 	public static final Text REPORT_TEMPLATE = new Text("report_template", "Шаблон, \\n переносит строку", "Ник: {player}\\nПричина: {reason}\\nДата: {date}", 300);
 	public static final Text REPORT_BAN_WORDS = new Text("report_ban_words", "Команды бана", "ban, tempban, banip, ban-ip, ipban", 200);
 	public static final Text REPORT_MUTE_WORDS = new Text("report_mute_words", "Команды мута", "mute, tempmute, ipmute, muteip, mute-ip", 200).replaces("mute, tempmute, ipmute");
-	public static final Module REPORT = new Module("report", "Авто-отчёт", "Пишет каждый бан и мут в bans.txt и mutes.txt", Icon.FILE, Category.PUNISH, true, true, REPORT_TEMPLATE, REPORT_BAN_WORDS, REPORT_MUTE_WORDS, new Action("report_open", "Папка с отчётами", "Открыть", ReportWriter::openFolder));
+	public static final Module REPORT = new Module("report", "Авто-отчёт", "Пишет каждый бан и мут в bans.txt и mutes.txt", Icon.FILE, Category.PUNISH, false, true, REPORT_TEMPLATE, REPORT_BAN_WORDS, REPORT_MUTE_WORDS, new Action("report_open", "Папка с отчётами", "Открыть", ReportWriter::openFolder));
 
-	// Чат
+	// Сервер
 	public static final Text SPEC_WORDS = new Text("spec_words", "Слова", "spec, спек", 200);
 	public static final Key SPEC_KEY = new Key("spec_key", "Бинд: принять последнее", Desktop.KEYBOARD, InputConstants.KEY_Y, false);
 	public static final Num SPEC_COOLDOWN = new Num("spec_cooldown", "Пауза на одного игрока", 10, 0, 120, 5, "с");
 	public static final Bool SPEC_SOUND = new Bool("spec_sound", "Звук", true);
-	public static final Module SPEC = new Module("spec", "Spec-уведомления", "Показывает, кто просит спек. Клик телепортирует к игроку", Icon.EYE, Category.CHAT, true, true, SPEC_WORDS, SPEC_KEY, SPEC_COOLDOWN, SPEC_SOUND);
+	public static final Module SPEC = new Module("spec", "Spec-уведомления", "Показывает, кто просит спек. Клик телепортирует к игроку", Icon.EYE, Category.SERVER, true, true, SPEC_WORDS, SPEC_KEY, SPEC_COOLDOWN, SPEC_SOUND);
 
 	public static final Text TP_COMMAND = new Text("tp_command", "Команда телепорта", "/tp {player}", 200);
 	public static final Bool TP_SPECTATOR = new Bool("tp_spectator", "Включать режим наблюдателя", true);
 	public static final Text TP_GAMEMODE = new Text("tp_gamemode", "Команда режима", "/gm 3", 200);
-	public static final Module TELEPORT = new Module("teleport", "Телепорт к игроку", "Команды, которые отправляет клик по уведомлению", Icon.TELEPORT, Category.CHAT, false, true, TP_COMMAND, TP_SPECTATOR, TP_GAMEMODE);
+	public static final Module TELEPORT = new Module("teleport", "Телепорт к игроку", "Команды, которые отправляет клик по уведомлению", Icon.TELEPORT, Category.SERVER, false, true, TP_COMMAND, TP_SPECTATOR, TP_GAMEMODE);
 
-	// Подключение
 	public static final Text VANISH_COMMAND = new Text("vanish_command", "Команда", "/vanish", 200);
 	public static final Num VANISH_DELAY = new Num("vanish_delay", "Задержка после входа", 2, 0, 30, 1, "с");
 	public static final Module AUTOVANISH = new Module("autovanish", "AutoVanish", "Сам включает ваниш при входе на сервер", Icon.EYE_OFF, Category.SERVER, true, true, VANISH_COMMAND, VANISH_DELAY);
@@ -140,15 +121,11 @@ public final class Modules {
 	public static final Module INTERFACE = new Module("interface", "Интерфейс", "Бинд меню, масштаб, размытие и анимации", Icon.SLIDERS, Category.DESIGN, false, true, MENU_KEY, MENU_SCALE, HUD_SCALE, BLUR, ANIMATIONS);
 
 	public static final List<Module> ALL = List.of(
-		KILLAURA, AIMASSIST, TRIGGERBOT, ALERTS, BAN, MUTE, DUPEIP, BAN_TIMER, REPORT, SPEC, TELEPORT, AUTOVANISH, COMMANDS,
+		BAN, MUTE, DUPEIP, BAN_TIMER, REPORT, SPEC, TELEPORT, AUTOVANISH, COMMANDS,
 		WATERMARK, VANISH_HUD, SUSPECTS, KEYBINDS, NOTIFICATIONS, COLORS, INTERFACE
 	);
 
 	private Modules() {
-	}
-
-	private static Num sensitivity(String id) {
-		return new Num(id, "Чувствительность", 100, 50, 200, 5, "%");
 	}
 
 	private static Action editor() {

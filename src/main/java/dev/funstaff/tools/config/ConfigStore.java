@@ -64,7 +64,6 @@ public final class ConfigStore {
 			for (Module module : Modules.ALL) {
 				if (modules.get(module.id) instanceof JsonObject saved) {
 					apply(module.id + ".enabled", saved.get("enabled"), json -> module.setEnabled(json.getAsBoolean()));
-					apply(module.id + ".favorite", saved.get("favorite"), json -> module.setFavorite(json.getAsBoolean()));
 					for (Setting setting : module.settings) {
 						apply(setting.id, saved.get(setting.id), setting::fromJson);
 					}
@@ -112,7 +111,6 @@ public final class ConfigStore {
 		for (Module module : Modules.ALL) {
 			JsonObject saved = new JsonObject();
 			saved.addProperty("enabled", module.isEnabled());
-			saved.addProperty("favorite", module.isFavorite());
 			for (Setting setting : module.settings) {
 				if (!(setting instanceof Setting.Action)) {
 					saved.add(setting.id, setting.toJson());

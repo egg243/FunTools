@@ -32,11 +32,10 @@ public final class ClickGuiScreen extends UiScreen {
 	private static final float SLIDE = 14;
 	private static final int[] SWATCHES = {0xF0705A, 0xF2994A, 0xF2C94C, 0x6FCF97, 0x56CCF2, 0x5B8DEF, 0x9B7BF7, 0xEB6FA8};
 	/** Последняя вкладка запоминается до выхода из игры. */
-	private static Category category = Category.ANTICHEAT;
+	private static Category category = Category.PUNISH;
 
 	private @Nullable Module opened;
 	private String search = "";
-	private boolean favorites;
 	private float scroll;
 	private float scrollTarget;
 	private float contentHeight;
@@ -103,7 +102,7 @@ public final class ClickGuiScreen extends UiScreen {
 		this.r.logo(this.x + 33, this.y + 31, 28, 7);
 		this.r.text(Renderer2D.SEMIBOLD, "FunStaff", this.x + 54, this.y + 31, 15, Theme.TEXT);
 		this.r.rect(this.x + 16, this.y + TOP - 6, SIDE - 32, 1, 0, Theme.LINE);
-		boolean plain = this.search.isEmpty() && !this.favorites;
+		boolean plain = this.search.isEmpty();
 		// Подсветка переезжает на выбранную вкладку
 		float target = tabY(category);
 		this.marker = Float.isNaN(this.marker) ? target : Theme.approach(this.marker, target, this.dt, 18);
@@ -131,7 +130,6 @@ public final class ClickGuiScreen extends UiScreen {
 				boolean same = item == category && plain && this.opened == null;
 				int direction = Integer.compare(item.ordinal(), category.ordinal());
 				category = item;
-				this.favorites = false;
 				this.search = "";
 				this.open(null);
 				if (!same) {
@@ -144,8 +142,7 @@ public final class ClickGuiScreen extends UiScreen {
 		var player = this.minecraft.player;
 		if (player != null) {
 			this.r.head(UiTexture.skin(player.getSkin()), this.x + 18, bottom - 13, 26, 7);
-			this.r.text(Renderer2D.SEMIBOLD, this.r.fit(Renderer2D.SEMIBOLD, Game.name(player.getGameProfile()), 12.5F, SIDE - 72), this.x + 54, bottom - 6, 12.5F, Theme.TEXT);
-			this.r.text(Renderer2D.MEDIUM, "Модератор", this.x + 54, bottom + 8, 10, Theme.FAINT);
+			this.r.text(Renderer2D.SEMIBOLD, this.r.fit(Renderer2D.SEMIBOLD, Game.name(player.getGameProfile()), 12.5F, SIDE - 72), this.x + 54, bottom, 12.5F, Theme.TEXT);
 		}
 	}
 
@@ -176,8 +173,8 @@ public final class ClickGuiScreen extends UiScreen {
 			left += 24;
 		}
 		this.pushRow(0);
-		Icon icon = !this.search.isEmpty() ? Icon.SEARCH : this.favorites ? Icon.STAR : category.icon;
-		String title = !this.search.isEmpty() ? "Поиск" : this.favorites ? "Избранное" : category.title;
+		Icon icon = !this.search.isEmpty() ? Icon.SEARCH : category.icon;
+		String title = !this.search.isEmpty() ? "Поиск" : category.title;
 		this.r.icon(icon, left + 7, middle, 15, this.opened == null ? Theme.accent() : Theme.MUTED);
 		left += 21;
 		left += this.r.text(Renderer2D.MEDIUM, title, left, middle, 13, this.opened == null ? Theme.TEXT : Theme.MUTED);
@@ -187,12 +184,6 @@ public final class ClickGuiScreen extends UiScreen {
 		}
 		this.r.pop();
 		float fieldX = this.x + W - PAD - 200;
-		this.iconButton(Icon.STAR, fieldX - 24, middle, 15, this.favorites ? Theme.accent() : Theme.MUTED, 0, Float.MAX_VALUE, button -> {
-			this.favorites = !this.favorites;
-			this.search = "";
-			this.open(null);
-			this.turnPage(0, SLIDE);
-		});
 		this.field("search", this.search, "Поиск...", 40, fieldX, middle - 13, 200, 0, Float.MAX_VALUE, this::setSearch);
 		if (this.focus == null || !this.focus.key.equals("search")) {
 			this.r.text(Renderer2D.MEDIUM, "CTRL + F", this.x + W - PAD - 58, middle, 9.5F, Theme.FAINT);
@@ -229,7 +220,7 @@ public final class ClickGuiScreen extends UiScreen {
 		for (Module module : Modules.ALL) {
 			boolean fits = !query.isEmpty()
 				? (module.name + " " + module.description).toLowerCase(Locale.ROOT).contains(query)
-				: this.favorites ? module.isFavorite() : module.category == category;
+				: module.category == category;
 			if (fits) {
 				out.add(module);
 			}
@@ -242,9 +233,8 @@ public final class ClickGuiScreen extends UiScreen {
 		float left = this.x + SIDE + PAD;
 		float width = (W - SIDE - PAD * 2 - CARD_GAP) / 2;
 		if (modules.isEmpty()) {
-			String text = this.favorites ? "Отметь модули звёздочкой, и они появятся здесь" : "Ничего не найдено";
 			this.pushRow(0);
-			this.r.text(Renderer2D.MEDIUM, text, left + 2, start + 14, 13, Theme.MUTED);
+			this.r.text(Renderer2D.MEDIUM, "Ничего не найдено", left + 2, start + 14, 13, Theme.MUTED);
 			this.r.pop();
 			return start + 30;
 		}
@@ -273,15 +263,11 @@ public final class ClickGuiScreen extends UiScreen {
 		this.r.icon(module.icon, cx + 20, cy + 19, 15 + 2 * hover + 4 * Theme.pulse(on), Theme.mix(Theme.MUTED, Theme.accent(), on));
 		this.r.text(Renderer2D.SEMIBOLD, module.name, cx + 35, cy + 19, 13, Theme.TEXT);
 		this.r.text(Renderer2D.MEDIUM, this.r.fit(Renderer2D.MEDIUM, module.description, 11, w - 26), cx + 13, cy + 40, 11, Theme.MUTED);
-		float right = cx + w - 12;
 		if (module.toggleable) {
-			right -= 28;
+			float right = cx + w - 40;
 			this.toggle(module.id, right, cy + 11, module.isEnabled());
 			this.clippedZone(right - 4, cy + 6, 36, 26, top, bottom, button -> module.setEnabled(!module.isEnabled()));
-			right -= 8;
 		}
-		float star = this.animate("star." + module.id, module.isFavorite());
-		this.iconButton(Icon.STAR, right - 7, cy + 19, 13 + 6 * Theme.pulse(star), Theme.mix(Theme.FAINT, Theme.accent(), star), top, bottom, button -> module.setFavorite(!module.isFavorite()));
 		this.r.pop();
 	}
 

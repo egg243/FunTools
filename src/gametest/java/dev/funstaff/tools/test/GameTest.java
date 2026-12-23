@@ -500,7 +500,7 @@ public final class GameTest implements FabricClientGameTest {
 			y += 32;
 		}
 		// Вкладка «Наказания»: выключатель и настройки первой карточки
-		this.click(left + 80 * unit, top + (62 + 12 + 12 + 32 + 15) * unit);
+		this.click(left + 80 * unit, top + (62 + 12 + 12 + 15) * unit);
 		this.context.waitTicks(2);
 		this.click(left + (170 + 18 + 272 - 26) * unit, top + (62 + 4 + 19) * unit);
 		this.context.waitTicks(2);
@@ -514,7 +514,7 @@ public final class GameTest implements FabricClientGameTest {
 		this.input.scroll(-20);
 		this.context.waitTicks(15);
 		this.context.takeScreenshot("08-settings-scrolled");
-		this.click(left + 80 * unit, top + (262 + 15) * unit);
+		this.click(left + 80 * unit, top + (174 + 15) * unit);
 		this.context.waitTicks(2);
 		this.click(left + (170 + 18 + 60) * unit, top + (62 + 4 + 132 + 40) * unit);
 		this.context.waitTicks(12);
@@ -524,8 +524,11 @@ public final class GameTest implements FabricClientGameTest {
 		this.input.typeChars("ваниш");
 		this.context.waitTicks(10);
 		this.context.takeScreenshot("09-search");
+		check(this.context.computeOnClient(minecraft -> TextMode.matches(minecraft, true)), "Игра не присылает символы в поле поиска");
 		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) instanceof ClickGuiScreen), "Поиск закрыл меню");
 		this.input.pressKey(InputConstants.KEY_ESCAPE);
+		this.context.waitTicks(2);
+		check(this.context.computeOnClient(minecraft -> TextMode.matches(minecraft, false)), "Ввод текста не выключился");
 		this.input.pressKey(InputConstants.KEY_ESCAPE);
 		this.context.waitTicks(10);
 		check(this.context.computeOnClient(minecraft -> Game.screen(minecraft) == null), "Меню не закрылось");
@@ -613,7 +616,7 @@ public final class GameTest implements FabricClientGameTest {
 		float left = WIDTH / 2F - 380 * unit;
 		float top = HEIGHT / 2F - 240 * unit;
 		// Меню помнит последнюю вкладку, нужна «Наказания»
-		this.click(left + 80 * unit, top + (118 + 15) * unit);
+		this.click(left + 80 * unit, top + (86 + 15) * unit);
 		this.context.waitTicks(2);
 		this.click(left + (170 + 18 + 60) * unit, top + (62 + 4 + 40) * unit);
 		float bindX = left + (760 - 18 - 14 - 25) * unit;
@@ -673,6 +676,23 @@ public final class GameTest implements FabricClientGameTest {
 		});
 		check(Math.abs(mark.x() - x) < 0.001F, "Положение не сохранилось: " + mark.x());
 
+		// Слой HUD могут обновлять реже кадра: элемент едет и без него
+		this.input.setCursorPos(700, 300);
+		this.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		this.context.waitTicks(2);
+		this.input.setCursorPos(900, 300);
+		this.context.waitTicks(2);
+		this.context.runOnClient(minecraft -> {
+			mark.setX(0);
+			BatchCounter canvas = new BatchCounter();
+			HudManager.drawInChat(canvas);
+			check(canvas.batches == 1 && mark.x() > 0.3F, "Чат не рисует перетаскиваемый элемент");
+		});
+		this.input.setCursorPos(700, 300);
+		this.context.waitTicks(2);
+		this.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		this.context.waitTicks(5);
+
 		// За край экрана элемент не уходит
 		this.drag(700, 300, 1599, 899);
 		this.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -729,7 +749,13 @@ public final class GameTest implements FabricClientGameTest {
 			ConfigStore.load();
 		});
 		check(Modules.TP_COMMAND.get().equals("/tpo {player}"), "Настройка не сохранилась: " + Modules.TP_COMMAND.get());
+		this.context.runOnClient(minecraft -> Modules.REPORT.setEnabled(false));
+		check(Modules.REPORT.isEnabled(), "Авто-отчёт выключился");
 		String saved = Files.readString(file);
+		check(!saved.contains("killaura") && !saved.contains("favorite"), "В файле остались античит или избранное");
+		// Файл прошлой версии: выключенный античит и избранное не мешают загрузке
+		saved = saved.replaceFirst("\"modules\": \\{", "\"modules\": {\"killaura\": {\"enabled\": false, \"favorite\": true, \"killaura_sens\": 50.0},");
+		check(saved.contains("killaura_sens"), "Старые записи не подставились");
 		Files.writeString(file, saved.replace("\"/tpo {player}\"", "[]").replace("\"queue_gap\": 5.0", "\"queue_gap\": 9999"));
 		this.context.runOnClient(minecraft -> ConfigStore.load());
 		check(Modules.QUEUE_GAP.getInt() == 40, "Число вне границ принято: " + Modules.QUEUE_GAP.getInt());

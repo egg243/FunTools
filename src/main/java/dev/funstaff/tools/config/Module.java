@@ -13,7 +13,6 @@ public final class Module {
 	public final boolean toggleable;
 	public final List<Setting> settings;
 	private boolean enabled;
-	private boolean favorite;
 
 	Module(String id, String name, String description, Icon icon, Category category, boolean toggleable, boolean enabled, Setting... settings) {
 		this.id = id;
@@ -35,14 +34,5 @@ public final class Module {
 			this.enabled = enabled;
 			ConfigStore.markDirty();
 		}
-	}
-
-	public boolean isFavorite() {
-		return this.favorite;
-	}
-
-	public void setFavorite(boolean favorite) {
-		this.favorite = favorite;
-		ConfigStore.markDirty();
 	}
 }

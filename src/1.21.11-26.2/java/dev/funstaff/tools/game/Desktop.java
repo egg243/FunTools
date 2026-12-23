@@ -16,6 +16,10 @@ public final class Desktop {
 		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
 	}
 
+	/** Символы приходят всегда, отдельно просить о них не нужно. */
+	public static void setTyping(Object owner, boolean typing) {
+	}
+
 	public static void openPath(Path path) {
 		Util.getPlatform().openPath(path);
 	}
